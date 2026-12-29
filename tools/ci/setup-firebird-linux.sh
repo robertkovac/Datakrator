@@ -29,8 +29,21 @@ wait_port() {
     if (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null; then return 0; fi
     sleep 1
   done
-  echo "Port $1 does not answer" >&2
+  echo "Port $1 does not answer on 127.0.0.1" >&2
+  if (echo > "/dev/tcp/::1/$1") 2>/dev/null; then echo "  … but on ::1 (IPv6) it does" >&2; fi
   return 1
+}
+
+# what went wrong with a server that does not answer (in the log of the job)
+diagnose() {
+  echo "::group::Firebird $1 – why it does not answer"
+  (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | grep -E "305[0-9]|fb|firebird" || echo "(nothing listens on 305x)"
+  systemctl status "$2" --no-pager 2>/dev/null | tail -20 || true
+  journalctl -u "$2" --no-pager -n 40 2>/dev/null || true
+  for f in /var/log/firebird/*.log "$3"; do [ -f "$f" ] && { echo "--- $f"; tail -40 "$f"; }; done
+  grep -nE "^(RemoteBindAddress|RemoteServicePort|IPv6V6Only)" /etc/firebird/3.0/firebird.conf 2>/dev/null || true
+  grep -n localhost /etc/hosts || true
+  echo "::endgroup::"
 }
 
 # ------------------------------------------------------------------ Firebird 3 (the distribution)
@@ -38,8 +51,23 @@ if [ "$FB3" = "1" ]; then
   echo "firebird3.0-server shared/firebird/enabled boolean true" | debconf-set-selections
   echo "firebird3.0-server shared/firebird/sysdba_password/first_install password $PASS" | debconf-set-selections
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q firebird3.0-server firebird3.0-utils libtommath1 > /dev/null
-  service firebird3.0 start || true
-  wait_port 3050
+  # Ubuntu's firebird.conf has "RemoteBindAddress = localhost": where /etc/hosts gives localhost also as ::1 (the
+  # runners of GitHub), the server may listen on ::1 only and 127.0.0.1 gets no answer – the tests: 127.0.0.1
+  conf=/etc/firebird/3.0/firebird.conf
+  sed -i -E 's/^[[:space:]]*RemoteBindAddress[[:space:]]*=.*/RemoteBindAddress = 127.0.0.1/' "$conf"
+  grep -q '^RemoteBindAddress' "$conf" || echo 'RemoteBindAddress = 127.0.0.1' >> "$conf"
+  if [ -d /run/systemd/system ]; then
+    systemctl restart firebird3.0 || true
+  else
+    service firebird3.0 restart || service firebird3.0 start || true
+  fi
+  if ! wait_port 3050; then
+    diagnose 3 firebird3.0 ""
+    # one more way: the guard of the server by hand, as its user (as the service does it)
+    mkdir -p /run/firebird3.0 && chown firebird:firebird /run/firebird3.0
+    su -s /bin/sh firebird -c "/usr/sbin/fbguard -daemon -forever" || true
+    wait_port 3050 || { diagnose 3 firebird3.0 ""; exit 1; }
+  fi
   # (the password from debconf – if the package made its own one, it is in SYSDBA.password: set ours with it)
   svc=localhost/3050:service_mgr
   if ! fbsvcmgr $svc -user SYSDBA -password $PASS -action_display_user -sec_username SYSDBA > /dev/null 2>&1; then
@@ -91,7 +119,7 @@ EOF
   sec=$(ls "$dir"/security*.fdb | head -1)
   echo "CREATE OR ALTER USER SYSDBA PASSWORD '$PASS' USING PLUGIN Srp; COMMIT;" | env $export_env "$dir/bin/isql" -q -user SYSDBA "$sec"
   (env $export_env setsid nohup "$dir/bin/firebird" > "/tmp/fb$v-$port.log" 2>&1 &)
-  wait_port "$port"
+  wait_port "$port" || { diagnose "$v" none "/tmp/fb$v-$port.log"; tail -40 "$dir/firebird.log" 2>/dev/null; exit 1; }
   mkdir -p "$DATA/fb$v"
   chmod 777 "$DATA/fb$v"
   f="$DATA/fb$v/dbw.fdb"

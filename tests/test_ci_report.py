@@ -140,3 +140,15 @@ def test_log_tail_limits():
     t = R.log_tail(long)
     assert t.splitlines()[-1] == "line 499" and len(t.splitlines()) == R.LOG_LINES and "Errors:" not in t
     assert len(R.log_tail("x" * 20000)) <= R.LOG_CHARS
+
+
+def test_workflows_use_no_retired_runners():
+    """GitHub retires runner images: a job on one ends with "The configuration '…' is not supported"."""
+    import glob
+    import os
+    import re
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    retired = {"macos-12", "macos-13", "macos-14", "ubuntu-20.04", "windows-2019"}
+    for wf in glob.glob(os.path.join(root, ".github", "workflows", "*.yml")):
+        for label in re.findall(r"runs-on:\s*([\w.-]+)", open(wf, encoding="utf-8").read()):
+            assert label not in retired, f"{os.path.basename(wf)}: {label} is retired"

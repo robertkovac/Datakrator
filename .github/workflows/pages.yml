@@ -27,7 +27,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Put the page together
         run: |
           mkdir -p _site
@@ -38,9 +38,10 @@ jobs:
           # the links to the releases: this repository
           grep -rl '{{REPO}}' _site --include=*.html | xargs -r sed -i "s#{{REPO}}#${GITHUB_REPOSITORY}#g"
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          include-hidden-files: true      # (.nojekyll; v5 leaves hidden files out otherwise)
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
