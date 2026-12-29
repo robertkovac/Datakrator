@@ -1,9 +1,8 @@
 """Datakrator (1.60): the name, the author, the icons of the program, the installer's way from DB Workbench, the page."""
 import os
 import re
+import struct
 import xml.etree.ElementTree as ET
-
-from PIL import Image
 
 import datakrator
 from datakrator.web import about
@@ -29,9 +28,16 @@ def test_icons_of_the_program():
     for name in ("favicon.svg", "icon.svg", "brand/logo.svg", "brand/icon.svg", "brand/mark.svg", "brand/splash.svg",
                  "brand/wordmark-dark.svg", "brand/wordmark-light.svg"):
         ET.parse(os.path.join(STATIC, name))                         # (well-formed SVG)
-    assert Image.open(os.path.join(STATIC, "icon.png")).size == (256, 256)
-    ico = Image.open(os.path.join(STATIC, "icon.ico"))
-    assert (16, 16) in ico.info["sizes"] and (256, 256) in ico.info["sizes"]
+    # (read from the headers – the tests need no Pillow: a PNG has its size at byte 16, an ICO a list of its images)
+    with open(os.path.join(STATIC, "icon.png"), "rb") as f:
+        head = f.read(24)
+    assert head[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", head[16:24]) == (256, 256)
+    with open(os.path.join(STATIC, "icon.ico"), "rb") as f:
+        data = f.read()
+    reserved, kind, count = struct.unpack("<HHH", data[:6])
+    assert (reserved, kind) == (0, 1) and count >= 2
+    sizes = {(data[6 + 16 * i] or 256, data[7 + 16 * i] or 256) for i in range(count)}      # (0 means 256)
+    assert (16, 16) in sizes and (256, 256) in sizes, sizes
     assert os.path.isfile(os.path.join(ROOT, "branding", "datakrator.icns"))
 
 
