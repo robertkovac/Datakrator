@@ -236,7 +236,7 @@ jobs:
 
   # ------------------------------------------------------------------ Linux
   linux:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-22.04      # (the oldest glibc for the AppImage; GitHub retires it on 17 Apr 2027 – brownouts from 23 Mar)
     timeout-minutes: 40
     env:
       DBW_BUNDLE_QT: "1"          # (the window of the AppImage: Qt WebEngine)
@@ -285,7 +285,10 @@ jobs:
 
   # ------------------------------------------------------------------ macOS
   macos:
-    runs-on: macos-14
+    # Apple Silicon (arm64). macos-14 was retired by GitHub on 2 Nov 2026 ("The configuration
+    # 'macos-14-arm64-us-default' is not supported"); macos-15 is named on purpose instead of macos-latest
+    # (now macOS 26), so that a new macOS does not change the build unannounced
+    runs-on: macos-15
     timeout-minutes: 40
     env:
       HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
