@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebird GTT mirror – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · User guide</a>
+<nav><a href="index.html">Overview</a><a href="desktop.html">A program of its own</a><a href="connections.html">Connections</a><a href="sql-editor.html">SQL editor</a><a href="design-view.html">Design view</a><a href="grid.html">Grid &amp; export</a><a href="structure.html">Structure</a><a href="tools.html">Tools</a><a href="files.html">Files as databases</a><a href="import.html">Import</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html" class=on>Firebird GTT mirror</a><a href="cross-database.html">Cross-database queries</a></nav>
+<a class="lang" href="../sl/gtt-mirror.html" hreflang="sl">Slovenščina</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>On this page</b><a href="#how">How it works</a><a href="#table">The table</a><a href="#connection">The connection and where the rows go</a><a href="#mirror">The mirror</a><a href="#safety">Safety and Run</a><a href="#sql">SQL on the picture</a><a href="#limits">Limits</a></aside>
+<main>
+<h1>Firebird GTT mirror</h1>
+<p class="lead">The rows of a global temporary table (GTT) belong to the connection or the transaction that wrote them – no other connection can read them. The GTT mirror builds a copy of them while the connection changes the table, and you can use it in your own SQL.</p>
+
+<p><b>Tools ▸ Firebird GTT mirror</b> (<kbd>Ctrl+Alt+Shift+G</kbd>). The steps: <b>Database → Table → Connection → Mirror</b>.</p>
+
+<h2 id="how">How it works</h2>
+<p>A trace session follows the chosen connection (only it): its statements with parameter values, its transactions and the statistics per table. Every <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> and <code>UPDATE OR INSERT</code> of the table is repeated in the mirror's connection – in a transaction of its own for every transaction of the followed connection; commit, rollback and commit retaining are repeated too. Firebird itself evaluates the conditions, defaults, computed columns and the safe triggers, so the copy behaves like the original, also <code>ON COMMIT DELETE ROWS</code>.</p>
+
+<h2 id="table">The table</h2>
+<p>The list of global temporary tables (whose rows: of the connection or of the transaction) and the analysis of the chosen one:</p>
+<ul>
+<li><b>Triggers</b> – which are repeated and which not (they write to permanent tables, use a generator, call a procedure, post events, run dynamic SQL, have an autonomous transaction).</li>
+<li><b>Identity columns</b> – an <code>INSERT</code> without a value for them is not repeated (it would take a value of the generator).</li>
+<li><b>Also written by</b> – procedures, triggers of other tables and functions that write to the table. The trace does not show the statements inside them; the mirror reports their changes (the statistics of the statement) but can not repeat them on its own.</li>
+</ul>
+
+<h2 id="connection">The connection and where the rows go</h2>
+<p>Choose the connection from the list of open connections (or this program). Following another user's connection needs SYSDBA, the owner of the database or <code>TRACE_ANY_ATTACHMENT</code>.</p>
+<p><b>Mirrored rows go to</b>:</p>
+<ul>
+<li><b>The connection of Datakrator</b> (default) – the SQL editor, the data of the table and the other tools see the committed rows, e.g. <code>SELECT * FROM TG_P</code> or a join with permanent tables. Optionally the rows that connection already has in the table are deleted at the start.</li>
+<li><b>A connection of its own</b> – only in the mirror view.</li>
+</ul>
+<div class="note"><b>Start:</b> the mirror starts empty – rows written before it starts are not known. It says so when the connection already wrote to the table.</div>
+
+<h2 id="mirror">The mirror</h2>
+<figure><img src="../img/gtt-mirror.jpg" alt="The mirror"><figcaption>Transactions on the left, the rows in the middle, the changes below.</figcaption></figure>
+<ul>
+<li><b>Picture of</b>: an open transaction of the followed connection (with the changes not committed yet) or <b>Committed rows</b> (<code>ON COMMIT PRESERVE ROWS</code>).</li>
+<li>New rows are green, changed rows yellow.</li>
+<li><b>Changes</b>: every statement that changed the table – repeated ✓, not repeated ⤼, failed ✕, a different number of rows ≠, not seen ! (changed inside a procedure or a trigger), run on request ▶. A click shows the SQL with the parameters, <b>Open in SQL editor</b>, <b>Copy</b>; <b>Save…</b> saves the log.</li>
+<li>The state: <b>matches the original</b> or the number of differences.</li>
+<li>When the followed connection closes, the mirror stops; the committed rows stay in Datakrator's connection until you delete them (<b>Delete rows</b>).</li>
+</ul>
+
+<h2 id="safety">Safety and Run</h2>
+<p>A statement is not repeated when it would change something outside the mirror's copy: a generator (<code>GEN_ID</code>, <code>NEXT VALUE FOR</code>, an identity column without a value), a call of a procedure or a function, a trigger of the table with side effects. It is listed with the reason.</p>
+<p>Every statement that changed the table in the original is checked with the statistics of the server – so changes inside procedures are reported as differences.</p>
+<p><b>▶ Run</b> (in the details of such a statement) runs it in the mirror anyway, after a confirmation that says why it was not repeated and that changes outside the copy are real. It runs in the mirror's transaction of its transaction, or – when that transaction was committed (<code>PRESERVE ROWS</code>) – in a transaction of its own that is committed. A rolled back transaction is refused.</p>
+
+<h2 id="sql">SQL on the picture</h2>
+<figure><img src="../img/gtt-sql.jpg" alt="SQL on the picture"><figcaption>A SELECT in the transaction of the picture.</figcaption></figure>
+<p>The SQL editor sees only committed rows. <b>SQL on the picture</b> runs one <code>SELECT</code> (also with joins to permanent tables) in the transaction of the picture shown – so the rows of an open transaction and of <code>ON COMMIT DELETE ROWS</code> tables can be queried too. <b>To SQL editor</b> copies the query to an editor.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Firebird 3 – 5 do not trace the statements inside procedures and triggers: a table filled by a procedure can only be reported, or the call can be run with <b>Run</b>.</li>
+<li>The trace writes text values up to the configured length and no BLOB values; Firebird 4 / 5 write no values of time-zone types.</li>
+<li>Statements that depend on the moment (<code>CURRENT_TIMESTAMP</code>) or on other tables that changed may give another result when repeated.</li>
+</ul>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

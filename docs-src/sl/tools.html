@@ -1,0 +1,46 @@
+<h1>Orodja</h1>
+<p class="lead">Meni <b>Tools</b>: backup in restore, primerjava strukture in podatkov, data pump, iskanje po bazi in po strukturi – vsako kot čarovnik v svojem zavihku, z lastnimi povezavami.</p>
+
+<h2 id="skupno">Skupni koraki</h2>
+<p>Orodja imajo skupne korake: baze (kartice povezav, shema, ⇄ zamenja vir in cilj), tabele (filter, vse / nič / obrni, število vrstic), možnosti, izvajanje (skupni napredek, vrstica za vsako tabelo, log, <b>Cancel</b>) in rezultat (filtri s števci, seznam s podrobnostmi, poročilo HTML, log z gumboma <b>Save to a file…</b> / <b>Copy</b>). Zadnje izbire si zapomnijo. <b>Cancel</b> takoj prekine poizvedbo, ki teče.</p>
+
+<h2 id="uvoz">Uvoz iz datoteke</h2>
+<p>Listi zvezka ali datoteka CSV v tabele baze – glej <a href="import.html">Uvoz iz datoteke</a>.</p>
+
+<h2 id="backup">Backup</h2>
+<figure><img src="../img/tools-backup.jpg" alt="Backup"><figcaption>Možnosti backupa.</figcaption></figure>
+<ul>
+<li><b>SQL skripta</b> – berljiva: domene in sekvence, tabele v vrstnem redu tujih ključev, podatki kot INSERT, ključi in indeksi po podatkih, nato pogledi, procedure, prožilci; zažene se v SQL urejevalniku iste vrste baze.</li>
+<li><b>ZIP</b> – struktura kot skripta in opis, podatki z ohranjenimi tipi; manjši in hitrejši, obnoviti ga je mogoče tudi v <b>drugo vrsto baze</b>.</li>
+<li><b>Firebird backup (.fbk)</b> – naredi ga strežnik Firebird (gbak prek Services API): cela baza z vsemi objekti in pravicami. Sporočila strežnika se izpisujejo sproti; po izbiri v ZIP-u, samo struktura, možnosti gbak.</li>
+<li>Vse tabele se berejo v eni transakciji (dosledna slika). Datoteka se piše kot <code>.part</code> in se preimenuje, ko je dokončana.</li>
+</ul>
+
+<h2 id="restore">Restore</h2>
+<ul>
+<li>Datoteka pokaže vsebino (vir, datum, tabele in vrstice, objekti). Cilj: obstoječa povezava ali <b>nova baza</b> (nova SQLite datoteka ali Firebird baza).</li>
+<li>Obstoječe tabele: ustavi, izbriši in ustvari znova, obdrži in dodaj vrstice, obdrži in zamenjaj vrstice. Napake se zbirajo v poročilu ali ustavijo obnovo.</li>
+<li><code>.fbk</code> / <code>.gbk</code> (tudi v ZIP-u) v celoti zamenja Firebird bazo (velikost strani, neaktivni indeksi, commit po vsaki tabeli, samo struktura). Če je baza v uporabi, jo strežnik zavrne in program to pove.</li>
+</ul>
+
+<h2 id="struktura">Primerjava strukture</h2>
+<figure><img src="../img/tools-schema.jpg" alt="Primerjava strukture"><figcaption>Razlike po objektih, DDL obeh strani vzporedno.</figcaption></figure>
+<p>Tabele (stolpci, ključi, tuji ključi s pravili, indeksi, omejitve) in koda pogledov, procedur, prožilcev, sekvenc, domen … Možnosti: velikost črk imen, imena omejitev, vrstni red stolpcev, privzete vrednosti, presledki in komentarji v kodi. <b>Sinhronizacijska skripta</b> cilj ← vir ima tuje ključe najprej odstranjene in na koncu dodane; spremembe, ki jih baza z ALTER ne zmore, dobijo celoten <a href="structure.html#koraki">postopek v korakih</a>. Odpre se v SQL urejevalniku cilja ali shrani.</p>
+
+<h2 id="podatki">Primerjava podatkov</h2>
+<p>Vrstice, ujemane po ključu (primarni ali izbrani stolpci), z izbiro stolpcev in pogojem WHERE po tabelah; možnosti za presledke na koncu, velike/male črke, prazno = NULL, delce sekund in BLOB-e. Vrednosti različnih sistemov se primerjajo po pomenu. Rezultat: različne vrstice z označenimi celicami, vrstice samo v viru, samo v cilju. <b>Sinhronizacija</b> (vstavi, posodobi, izbriši) takoj ali kot skripta.</p>
+
+<h2 id="pump">Data pump</h2>
+<figure><img src="../img/tools-pump.jpg" alt="Data pump"><figcaption>Vrstni red polnjenja po tujih ključih, po nivojih.</figcaption></figure>
+<p>Podatki tabel v drugo bazo, tudi drugega sistema. Manjkajoče tabele se ustvarijo (tipi za cilj, primarni ključ; tuji ključi in indeksi po podatkih); preslikava stolpcev in WHERE po tabelah. Načini: dodaj vrstice, zamenjaj vse vrstice, posodobi ali vstavi, samo nove vrstice. Vrstni red polnjenja sledi tujim ključem (starši pred otroki); tuji ključi v krogu se rešijo samodejno. Commit po vsakem paketu, ustavi ali preskoči slabe vrstice, izklop prožilcev, nadaljevanje identity / sekvenc, preverjanje števila vrstic.</p>
+<p><b>Mapa datotek CSV ali zvezek kot cilj</b> (z <i>Allow changes</i>): <b>Order &amp; checks</b> pove, ko je datoteka obstoječe ciljne tabele odprta v Excelu / LibreOfficu – vrstic ne bi bilo mogoče zapisati vanjo; kopiranje se ne začne, dokler je tam ne zapreš (<b>Check again</b>). Enako velja za uvoz.</p>
+
+<h2 id="iskanje">Iskanje po bazi in po strukturi</h2>
+<figure><img src="../img/tools-search.jpg" alt="Iskanje po bazi"><figcaption>Zadetki po tabelah in stolpcih, log iskanja.</figcaption></figure>
+<ul>
+<li><b>Search in database</b>: besedilo ali vrednost v vseh tabelah (vsebuje / cela vrednost / začne / konča, velike/male črke, samo besedilni ali vsi stolpci) in v kodi pogledov, procedur, prožilcev. <b>Open in table</b> odpre tabelo na najdenem zapisu; poizvedba z vsemi zadetki se odpre z enim klikom.</li>
+<li><b>Search in structure</b>: objekti po imenu – tabele, pogledi, stolpci, indeksi, ključi, omejitve, prožilci, procedure, sekvence, domene …; vsebuje / celo ime / začne / konča / vzorec z <code>*</code> in <code>?</code>, tudi po tipih stolpcev.</li>
+</ul>
+
+<h2 id="firebird">Orodja za Firebird</h2>
+<p><a href="trace-audit.html">Firebird trace &amp; audit</a> in <a href="gtt-mirror.html">Firebird GTT mirror</a> imata svoja navodila.</p>

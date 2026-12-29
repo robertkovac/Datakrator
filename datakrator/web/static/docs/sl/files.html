@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datoteke kot baze: Excel in CSV – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · Navodila</a>
+<nav><a href="index.html">Pregled</a><a href="desktop.html">Samostojen program</a><a href="connections.html">Povezave</a><a href="sql-editor.html">SQL urejevalnik</a><a href="design-view.html">Grafični načrt</a><a href="grid.html">Mreža in izvoz</a><a href="structure.html">Struktura</a><a href="tools.html">Orodja</a><a href="files.html" class=on>Datoteke kot baze</a><a href="import.html">Uvoz</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Poizvedbe čez več baz</a></nav>
+<a class="lang" href="../en/files.html" hreflang="en">English</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>Na tej strani</b><a href="#excel">Delovni zvezek</a><a href="#veliki">Veliki zvezki</a><a href="#csv">Mapa datotek CSV / TSV</a><a href="#pisanje">Allow changes: pisanje v datoteke</a><a href="#delo">Delo z njimi</a><a href="#vec-baz">Z drugimi bazami</a></aside>
+<main>
+<h1>Datoteke kot baze: Excel in CSV</h1>
+<p class="lead">Delovni zvezek (Excel <code>.xlsx</code> / <code>.xls</code>, LibreOffice Calc <code>.ods</code>) in mapa datotek CSV / TSV sta lahko povezavi: listi in datoteke so tabele, na njih deluje ves SQL SQLite – tudi skupaj s pravimi bazami v poizvedbi čez več baz. Privzeto se samo berejo; z <b>Allow changes</b> se spremembe zapišejo nazaj v datoteke.</p>
+
+<h2 id="excel">Delovni zvezek</h2>
+<figure><img src="../img/files-excel.jpg" alt="Delovni zvezek"><figcaption>Vrsta Workbook v oknu povezave.</figcaption></figure>
+<ol class="steps">
+<li><b>Nova povezava</b>, vrsta <b>Workbook (.xlsx, .ods, .xls)</b>, izberi datoteko: <code>.xlsx</code>, <code>.xlsm</code>, <code>.ods</code> ali <code>.xls</code>.</li>
+<li><b>Names of the columns</b>: <i>auto</i> (privzeto), <i>first row</i> ali <i>none</i> (stolpci so tedaj <code>COL1</code>, <code>COL2</code> …).</li>
+<li><b>Save and connect.</b></li>
+</ol>
+<p>Kaj postane tabela:</p>
+<ul>
+<li>Vsaka <b>tabela zvezka</b> (Excel: Vstavljanje ▸ Tabela; Calc: Podatki ▸ Določi obseg) s svojim imenom in obsegom, natanko taka, kot je.</li>
+<li>Vsak drug list s podatki, z imenom lista. Pri <i>auto</i> se območje podatkov poišče samo: naslov nad podatki ter prazne vrstice in stolpci okrog so izpuščeni, prva vrstica imen je glava (npr. tabela, ki se začne v <code>B4</code> pod naslovom v <code>B2</code>). DDL tabele pove, kje je bila najdena (<code>Poročilo!B4</code>).</li>
+<li>Vrednosti so tiste, ki jih je Excel / Calc izračunal in shranil (formule se ne računajo znova). Tipi so določeni po vrednostih: INTEGER, REAL, DATE, DATETIME, BOOLEAN ali TEXT.</li>
+</ul>
+<pre><code>SELECT c.Naziv, SUM(p."Količina") AS kol
+FROM Cenik c
+JOIN "Poročilo" p ON p."Šifra" = c."Šifra"
+GROUP BY 1 ORDER BY 1</code></pre>
+<p><code>.xlsx</code> in <code>.ods</code> program bere sam; za <code>.xls</code> (Excel 97–2003) je potreben Python paket <code>xlrd</code> (<code>pip install xlrd</code>).</p>
+
+<h2 id="veliki">Veliki zvezki</h2>
+<p>Program <code>.xlsx</code> bere z lastnim pretočnim bralnikom – zvezek z 200.000 vrsticami × 8 stolpci v približno 6 sekundah (z openpyxl je trajalo okrog 25). Zvezek z več kot 20.000 vrsticami se po prvem branju shrani kot datoteka SQLite v <code>~/.datakrator/cache</code>: naslednja povezava na isto, nespremenjeno datoteko je takojšnja (hrani se 20 najnovejših; spremenjena datoteka se prebere znova).</p>
+
+<h2 id="csv">Mapa datotek CSV / TSV</h2>
+<ol class="steps">
+<li><b>Nova povezava</b>, vrsta <b>CSV / TSV folder</b>, izberi mapo.</li>
+<li>Vsaka datoteka <code>.csv</code>, <code>.tsv</code>, <code>.txt</code> in <code>.tab</code> je tabela z imenom datoteke.</li>
+<li><b>Delimiter</b>: <i>auto</i> ga ugotovi iz datoteke (<code>.tsv</code> = tabulator), ali <code>,</code> <code>;</code> tabulator <code>|</code>.</li>
+<li><b>Encoding</b>: <i>auto</i> = UTF-8, če je datoteka veljaven UTF-8 (tudi z BOM), sicer Windows-1250; ali izbrano kodiranje.</li>
+<li><b>First row</b>: <i>auto</i> ugotovi, ali vsebuje imena stolpcev; ali izbrano.</li>
+</ol>
+<p>Tipi so določeni po vrednostih, tudi števila z decimalno vejico (<code>1,50</code>) in datumi v obliki <code>3.1.2026</code> (prikazani kot <code>2026-01-03</code>).</p>
+
+<h2 id="pisanje">Allow changes: pisanje v datoteke</h2>
+<p>Ko je <b>Allow changes</b> vključen (v povezavi, razdelek Options), se <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, urejanje v mreži (zapiše se ob <b>✔ Commit</b>) in <code>CREATE TABLE</code> / <code>CREATE TABLE … AS SELECT</code> zapišejo nazaj:</p>
+<ul>
+<li><b>CSV</b>: datoteka se zapiše znova v svoji obliki – enako ločilo, kodiranje, glava, konci vrstic in vrednosti v obliki, v kateri so bile prebrane (<code>1,50</code> ostane z vejico, <code>3.1.2026</code> ostane evropski datum).</li>
+<li><b>Excel (.xlsx, .xlsm)</b>: celice tabele dobijo nove vrednosti (oblike datumov ostanejo), tabela zvezka se z vrsticami poveča ali zmanjša, drugi listi, formule ob podatkih in makri ostanejo.</li>
+<li><b>LibreOffice Calc (.ods)</b>: zapiše se le vsebina listov (del <code>content.xml</code> datoteke) – slogi, grafi, slike in drugi listi ostanejo natanko taki, kot so bili; poimenovan obseg (Podatki ▸ Določi obseg) se z vrsticami poveča, nove celice dobijo slog prve vrstice podatkov.</li>
+<li>Nova tabela je nova datoteka <code>ime.csv</code> (ločilo, ki ga uporablja večina datotek v mapi, UTF-8) ali nov list.</li>
+<li><b>Ne, dokler jo ima drug program</b>: če je datoteko po branju spremenil drug program (npr. shranjena v Excelu, medtem ko so tvoje spremembe čakale na Commit) ali je zdaj odprta v Excelu / LibreOfficeu (njuna zaklepna datoteka <code>~$ime</code> / <code>.~lock.ime#</code> obstaja), se sprememba ne zapiše – tisti program bi jo ob shranjevanju prepisal. Datoteke se preberejo znova, sporočilo pa pove, katera datoteka je odprta kje; to pove tudi različica povezave.</li>
+<li><b>Pred prvo spremembo</b> datoteke se naredi kopija <code>datoteka.bak</code>. Datoteka se najprej zapiše v začasno datoteko in nato preimenuje, zato nikoli ni napol zapisana.</li>
+<li>Ne zapiše se (s pojasnilom): list, ki ima v podatkih formule (postale bi vrednosti), Excelov zvezek z grafi, slikami, vrtilnimi tabelami, razčlenjevalniki ali povezavami na druge zvezke (openpyxl bi jih izgubil), datoteke <code>.xls</code>. <code>DROP TABLE</code> in <code>ALTER TABLE</code> sta zavrnjena – datoteke se nikoli ne brišejo.</li>
+</ul>
+<figure><img src="../img/files-lock-bar.jpg" alt="Opozorilo: datoteka je odprta v drugem programu"><figcaption>Opozorilo nad mrežo, še pred urejanjem.</figcaption></figure>
+<p><b>Opozorilo pred urejanjem:</b> ko odpreš tabelo take datoteke in nato vsakih nekaj sekund, dokler je njen zavihek prikazan, program datoteko preveri. Če je odprta v Excelu / LibreOfficu (z imenom uporabnika iz zaklepne datoteke), to pove vrstica nad mrežo, še preden kaj urejaš – ko jo tam zapreš, vrstica v nekaj sekundah izgine sama, s kratkim obvestilom, da je spremembe zdaj mogoče zapisati (ali <b>Check again</b>). Enako velja za vrstice uvoza, data pumpa in izvoza v zvezek. Če je datoteko po branju spremenil drug program, vrstica ponudi <b>Reload</b>.</p>
+<p><b>V SQL urejevalniku</b> se stavek, ki spreminja podatke (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>CREATE</code> …), pred zagonom preveri enako: če je datoteka tabele, ki jo stavek omenja, odprta v drugem programu, to pove vprašanje – <b>Run anyway</b> ali <b>Cancel</b>. <code>SELECT</code> se ne preverja.</p>
+<div class="note">Pri izključeni možnosti (privzeto) je zavrnjeno vse, kar bi spremenilo datoteko; <code>SELECT</code>, pogledi in začasne tabele so vedno na voljo.</div>
+
+<h2 id="delo">Delo z njimi</h2>
+<ul>
+<li>Navigator, mreža s filtri in formulami, grafični načrt, izvoz in <b>Copy as</b> delujejo kot pri vsaki povezavi.</li>
+<li>Navigator pokaže <b>✎</b> ob vrsti povezave datotek, ko so spremembe dovoljene. Njen kontekstni meni ima <b>Open the folder</b> (mapa CSV) ali <b>Show the file in its folder</b> in <b>Open the workbook (Excel / Calc)</b>.</li>
+<li>Pogledi, narejeni tu, živijo le, dokler je povezava odprta.</li>
+<li>Datoteka, ki jo spremeni drug program, se pred naslednjim stavkom prebere znova (pogledi ostanejo).</li>
+<li>List ali datoteka, ki je ni mogoče prebrati, je izpuščena; različica povezave pove, koliko tabel je bilo najdenih.</li>
+<li>Za kopiranje podatkov v pravo bazo uporabi <a href="import.html">Tools ▸ Import from a file</a>.</li>
+</ul>
+
+<h2 id="vec-baz">Z drugimi bazami</h2>
+<figure><img src="../img/files-cross.jpg" alt="CSV, Excel in SQLite"><figcaption>Datoteka CSV, Excelov list in tabela SQLite v eni poizvedbi.</figcaption></figure>
+<p>V <a href="cross-database.html">povezavi čez več baz</a> sta zvezek (alias <code>xl</code>) in mapa CSV (alias <code>csv</code>) člana kot vsaka baza; grafični načrt pokaže njuno natančno število vrstic.</p>
+<pre><code>SELECT c.Naziv, k.naziv AS kupec, p."Količina" AS kol
+FROM csv.prodaja p
+JOIN xl.Cenik c ON c."Šifra" = p."Šifra"
+JOIN sq.kupci k ON k.id = p.Kupec</code></pre>
+<p>Vrstice take poizvedbe lahko z <b>Into table…</b> zapišeš v pravo bazo – pri vključenem Allow changes pa tudi v novo datoteko CSV ali list: <code>CREATE TABLE csv.povzetek AS SELECT …</code>.</p>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

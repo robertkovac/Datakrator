@@ -1,0 +1,70 @@
+/* Datakrator – the presentation page: the colours of the mark */
+:root {
+  --slate: #0F172A; --deep: #0B1120; --panel: #131C33; --line: #1E293B; --purple: #7C3AED; --lav: #A78BFA;
+  --emerald: #10B981; --text: #E2E8F0; --muted: #94A3B8;
+  --font: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.6 var(--font); color: var(--text); background: var(--deep); }
+a { color: var(--lav); }
+.in { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+h2 { font-size: 30px; letter-spacing: -.5px; margin: 0 0 22px; }
+h3 { margin: 0 0 6px; font-size: 18px; }
+section { padding: 72px 0; border-top: 1px solid var(--line); }
+.note { color: var(--muted); font-size: 14px; margin-top: 18px; }
+
+.nav { position: sticky; top: 0; z-index: 5; background: rgba(11, 17, 32, .86); backdrop-filter: blur(10px);
+  border-bottom: 1px solid #7C3AED44; box-shadow: 0 1px 14px rgba(124, 58, 237, .18); }
+.nav .in { display: flex; align-items: center; height: 60px; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; }
+.nav nav { margin-left: auto; display: flex; gap: 22px; align-items: center; }
+.nav nav a { color: var(--muted); text-decoration: none; font-size: 15px; }
+.nav nav a:hover { color: #fff; }
+.nav .lang { border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; }
+
+.hero { border-top: 0; padding: 56px 0 80px; text-align: center;
+  background: radial-gradient(ellipse at 50% 30%, #1A2448 0%, var(--slate) 55%, var(--deep) 100%); }
+.hero .splash { width: min(820px, 100%); height: auto; display: block; margin: 0 auto 18px; }
+.lead { font-size: 20px; color: #CBD5E1; max-width: 760px; margin: 0 auto; }
+.cta { margin: 30px 0 0; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 12px 24px; border-radius: 10px; border: 1px solid #2B3754; color: #fff;
+  text-decoration: none; font-weight: 600; background: var(--panel); transition: box-shadow .15s, transform .15s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px #7C3AED88, 0 0 16px #7C3AED55; }
+.btn.primary { background: var(--purple); border-color: #8B5CF6; box-shadow: 0 0 18px rgba(124, 58, 237, .45); }
+.ver { color: var(--muted); font-size: 14px; margin-top: 18px; }
+
+.feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+.feat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+.feat h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 10px 2px 0;
+  background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+.feat p { margin: 0; color: #CBD5E1; font-size: 15px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chips span { border: 1px solid #2B3754; background: var(--panel); border-radius: 999px; padding: 6px 16px; font-size: 15px; }
+
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.shots figure { margin: 0; }
+.shots figure:first-child { grid-column: 1 / -1; }
+.shots img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid #2B3754;
+  box-shadow: 0 20px 50px rgba(2, 6, 23, .6), 0 0 0 1px rgba(124, 58, 237, .15); }
+.shots figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+.gets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.get { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+.get span { color: #CBD5E1; font-size: 15px; }
+#get .cta { justify-content: flex-start; }
+
+.mark .in { display: flex; gap: 32px; align-items: center; }
+.mark p { color: #CBD5E1; max-width: 700px; margin: 0; }
+
+footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted); font-size: 14px; }
+footer .in { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+footer b { color: var(--text); }
+
+@media (max-width: 720px) {
+  .nav nav a:not(.lang) { display: none; }
+  .shots { grid-template-columns: 1fr; }
+  .mark .in { flex-direction: column; text-align: center; }
+  h2 { font-size: 24px; }
+}

@@ -1,0 +1,141 @@
+# Browser UI test v1.10 – data grid: boolean check boxes, calendar / clock editor, foreign key lookup (typing,
+# Ctrl+Space, hover preview) and the BLOB viewer. Needs a running server on :8765 (HOME=/tmp/dbwtest/home) and the
+# demo SQLite DB at /tmp/dbwtest/demo.db (with the table "dokumenti").
+import sqlite3
+from playwright.sync_api import sync_playwright
+DB = "/tmp/dbwtest/demo.db"
+errors = []
+def shot(page, name): page.screenshot(path=f"/tmp/dbwtest/shots/{name}.png")
+def ok(c, msg):
+    assert c, msg
+    print("OK", msg)
+A = ".tab-page.active"
+def cell(page, row, col_name):
+    """cell element by visible row index and column name"""
+    names = page.locator(f"{A} .hrow.names .hc .nm").all_inner_texts()
+    return page.locator(f"{A} .grid-rows .c[data-r='{row}'][data-c='{names.index(col_name)}']")
+def commit(page):
+    page.click(f"{A} button:has-text('Commit')")
+    page.wait_for_timeout(700)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    page = b.new_page(viewport={"width": 1500, "height": 920}, bypass_csp=True)
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.goto("http://localhost:8765/")
+    page.click(".welcome .card:has-text('Demo SQLite')")
+    page.wait_for_selector(f"{A} .sqled textarea")
+    page.click("#tree .trow:has-text('Tables')")
+    page.dblclick("#tree .trow:has-text('dokumenti')")
+    page.wait_for_selector(f"{A} .grid-rows .row")
+    # 1. boolean check boxes
+    ok(cell(page, 0, "aktiven").locator(".cbx.on").count() == 1 and cell(page, 1, "aktiven").locator(".cbx:not(.on)").count() == 1
+       and cell(page, 3, "aktiven").inner_text() == "NULL", "1. booleans shown as check boxes (NULL stays NULL)")
+    cell(page, 1, "aktiven").locator(".cbx").click()
+    ok(cell(page, 1, "aktiven").locator(".cbx.on").count() == 1, "1. click toggles the check box")
+    cell(page, 0, "aktiven").click(position={"x": 4, "y": 6})
+    page.keyboard.press(" ")
+    ok(cell(page, 0, "aktiven").locator(".cbx.on").count() == 0, "1. Space toggles the check box")
+    shot(page, "100_bool")
+    # 2. calendar
+    cell(page, 0, "datum").dblclick()
+    page.wait_for_selector(f"{A} .cell-pick")
+    page.click(f"{A} .cell-pick")
+    page.wait_for_selector(".dp-pop .dp-day")
+    ok(page.inner_text(".dp-pop .dp-title") == "March 2025" and page.locator(".dp-pop .dp-day.sel").inner_text() == "1", "2. calendar opens on the cell's date")
+    page.click(".dp-pop button[title='Next month']")
+    page.click(".dp-pop .dp-day:text-is('15')")
+    ok(cell(page, 0, "datum").inner_text() == "2025-04-15", f"2. date picked from the calendar ({cell(page, 0, 'datum').inner_text()})")
+    cell(page, 0, "ustvarjen").click()
+    page.keyboard.press("F4")
+    page.wait_for_selector(".dp-pop .dp-time")
+    shot(page, "101_datetime_picker")
+    page.click(".dp-pop .dp-day:text-is('20')")
+    page.fill(".dp-pop .dp-num[title='hours']", "13")
+    page.fill(".dp-pop .dp-num[title='minutes']", "05")
+    page.click(".dp-pop button:has-text('OK')")
+    ok(cell(page, 0, "ustvarjen").inner_text() == "2025-03-20 13:05:00", f"2. date + time picked ({cell(page, 0, 'ustvarjen').inner_text()})")
+    # 3. typing opens the list, searched only in the key column
+    cell(page, 3, "kupec_id").click()
+    page.keyboard.type("2")
+    page.wait_for_selector(".fk-pop .fk-table tbody tr")
+    page.wait_for_timeout(400)
+    head = page.inner_text(".fk-pop .fk-head")
+    keys = page.locator(".fk-pop tbody tr td:first-child").all_inner_texts()
+    ok("search in id only" in head and page.locator(".fk-pop th.searched").inner_text() == "id", f"3. the list says it searches in the key only ({head!r})")
+    ok(sorted(keys, key=int) == ["2"] + [str(x) for x in range(20, 30)] and page.locator(".fk-pop thead th").count() == 5,
+       f"3. key-only search with all columns shown ({keys})")
+    page.keyboard.type("1")
+    page.wait_for_timeout(500)
+    shot(page, "106_fk_key_only")
+    ok(page.locator(".fk-pop tbody tr.sel td:first-child").inner_text() == "21", "3. the row with exactly the typed key is selected")
+    page.keyboard.press("Enter")
+    ok(cell(page, 3, "kupec_id").inner_text().endswith("21"), f"3. typed value entered ({cell(page, 3, 'kupec_id').inner_text()})")
+    first_id = "21"
+    cell(page, 0, "kupec_id").click()
+    page.keyboard.type("99")
+    page.wait_for_timeout(600)
+    ok(page.locator(".fk-pop tbody tr").count() == 0, "3. no row for a key that does not exist")
+    page.keyboard.press("Enter")
+    ok(cell(page, 0, "kupec_id").inner_text().endswith("99"), "3. Enter keeps the typed value when no row is selected")
+    cell(page, 0, "kupec_id").click()
+    page.keyboard.type("1"); page.wait_for_timeout(500); page.keyboard.press("Enter")     # back to the original value
+    # Ctrl+Space opens the list searched in the key column; Ctrl+Space again: typing filters by all columns
+    cell(page, 1, "kupec_id").click()
+    page.keyboard.press("Control+Space")
+    page.wait_for_selector(".fk-pop .fk-table tbody tr")
+    ok("search in id only" in page.inner_text(".fk-pop .fk-head"), "3. Ctrl+Space opens the list searched in the key column")
+    page.keyboard.press("Control+Space")
+    page.wait_for_function("document.querySelector('.fk-pop .fk-head')?.textContent.includes('all columns')")
+    page.keyboard.type("2.5")
+    page.wait_for_timeout(600)
+    n25 = page.locator(".fk-pop tbody tr").count()
+    heads = page.locator(".fk-pop thead th").all_inner_texts()
+    ok(n25 == 11 and heads == ["id", "naziv", "mesto", "popust", "telefon"], f"3. after Ctrl+Space the search uses all columns (popust 2.5 → {n25} rows, {heads})")
+    shot(page, "102_fk_lookup")
+    page.keyboard.press("Escape"); page.keyboard.press("Escape")
+    # Ctrl+Space shows the whole list
+    cell(page, 2, "kupec_id").click()
+    page.keyboard.press("Control+Space")
+    page.wait_for_selector(".fk-pop .fk-table tbody tr")
+    page.keyboard.press("Control+Space")
+    page.wait_for_function("document.querySelector('.fk-pop .fk-head')?.textContent.includes('all columns') && document.querySelectorAll('.fk-pop tbody tr').length")
+    n_all = page.locator(".fk-pop tbody tr").count()
+    heads_all = page.locator(".fk-pop thead th").all_inner_texts()
+    ok(heads_all == ["id", "naziv", "mesto", "popust", "telefon"], f"2. Ctrl+Space shows all columns {heads_all}")
+    shot(page, "105_fk_all_columns")
+    page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown")
+    third = page.locator(".fk-pop tbody tr.sel td >> nth=0").inner_text()
+    page.keyboard.press("Enter")
+    ok(n_all >= 5 and cell(page, 2, "kupec_id").inner_text().endswith(third), f"3. Ctrl+Space lists the rows ({n_all}), arrows + Enter choose ({third})")
+    # hover preview
+    page.mouse.move(10, 10)
+    cell(page, 1, "kupec_id").hover()
+    page.wait_for_selector(".fk-preview", timeout=3000)
+    pv = page.inner_text(".fk-preview")
+    ok("kupci" in pv and "naziv" in pv, f"3. hover shows the referenced row: {pv[:60]!r}")
+    shot(page, "103_fk_preview")
+    page.mouse.move(10, 10)
+    page.wait_for_timeout(100)
+    ok(page.locator(".fk-preview").count() == 0, "3. preview disappears")
+    commit(page)
+    c = sqlite3.connect(DB)
+    r = c.execute("SELECT aktiven, datum, ustvarjen, kupec_id FROM dokumenti ORDER BY id").fetchall()
+    ok(r[0][0] == 0 and r[1][0] == 1 and r[0][1] == "2025-04-15" and str(r[0][2]).startswith("2025-03-20 13:05") and r[3][3] == int(first_id) and r[2][3] == int(third),
+       f"changes saved: {r}")
+    # 4. BLOB viewer
+    ok("PNG image" in cell(page, 0, "vsebina").inner_text() and "plačilo" in cell(page, 1, "vsebina").inner_text(), "4. BLOB cells show size, type and a text preview")
+    cell(page, 0, "vsebina").dblclick()
+    page.wait_for_selector(".blob-dlg .blob-img img")
+    w = page.evaluate("document.querySelector('.blob-dlg .blob-img img').naturalWidth")
+    ok(w == 64, f"4. image BLOB shown as a picture (width {w})")
+    shot(page, "104_blob_image")
+    page.click(".blob-dlg .subtab:has-text('Hex')")
+    ok("89 50 4e 47" in page.inner_text(".blob-dlg .blob-hex"), "4. hex view")
+    page.click(".blob-dlg .modal-foot button:has-text('Close')")
+    cell(page, 1, "vsebina").locator(".blobv").click()
+    page.wait_for_selector(".blob-dlg .blob-text")
+    ok("prosimo za plačilo" in page.inner_text(".blob-dlg .blob-text"), "4. text BLOB shown as text")
+    page.click(".blob-dlg .modal-foot button:has-text('Close')")
+    print("ERRORS:", errors)
+    b.close()

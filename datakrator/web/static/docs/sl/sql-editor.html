@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL urejevalnik – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · Navodila</a>
+<nav><a href="index.html">Pregled</a><a href="desktop.html">Samostojen program</a><a href="connections.html">Povezave</a><a href="sql-editor.html" class=on>SQL urejevalnik</a><a href="design-view.html">Grafični načrt</a><a href="grid.html">Mreža in izvoz</a><a href="structure.html">Struktura</a><a href="tools.html">Orodja</a><a href="files.html">Datoteke kot baze</a><a href="import.html">Uvoz</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Poizvedbe čez več baz</a></nav>
+<a class="lang" href="../en/sql-editor.html" hreflang="en">English</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>Na tej strani</b><a href="#izvajanje">Izvajanje</a><a href="#dopolnjevanje">Dopolnjevanje in urejanje</a><a href="#parametri">Parametri</a><a href="#copyas">Copy as / Paste from</a><a href="#datoteke">Datoteke</a><a href="#vec">Še</a></aside>
+<main>
+<h1>SQL urejevalnik</h1>
+<p class="lead">Pisanje in izvajanje SQL: dopolnjevanje po aliasih stavka, parametri z oknom, več rezultatov hkrati, SQL kot koda programskega jezika in nazaj.</p>
+
+<h2 id="izvajanje">Izvajanje</h2>
+<ul>
+<li><kbd>Ctrl+Enter</kbd> / <kbd>F9</kbd> izvede stavek pod kazalcem (ali izbor), <kbd>Ctrl+Shift+Enter</kbd> / <kbd>F5</kbd> celo skripto. Vsak rezultat je zavihek spodaj; <b>Messages</b> našteje stavke s časi in napakami (napačen stavek je označen v urejevalniku).</li>
+<li>Ločila skript so razumljena: Firebird <code>SET TERM</code>, MySQL <code>DELIMITER</code>, SQL Server <code>GO</code>, Oracle <code>/</code>, PostgreSQL <code>$$</code>.</li>
+<li><b>Stop</b> prekine stavek, ki teče. <b>Plan</b> (<kbd>Ctrl+L</kbd>) pokaže načrt izvajanja baze.</li>
+<li><b>Rows</b> je velikost prve strani rezultata; mreža ob pomikanju prebere še več.</li>
+<li>Pri izključenem autocommitu: <b>Commit</b> / <b>Rollback</b> v orodni vrstici.</li>
+</ul>
+
+<h2 id="dopolnjevanje">Dopolnjevanje in urejanje</h2>
+<figure><img src="../img/sql-completion.jpg" alt="Dopolnjevanje"><figcaption>Stolpci aliasa; prvi vnos vstavi vse.</figcaption></figure>
+<ul>
+<li>Dopolnjevanje (<kbd>Ctrl+Space</kbd>, samo od sebe po dveh črkah in po piki): ključne besede in funkcije baze, tabele, pogledi, procedure, sheme in <b>stolpci po aliasu</b> (<code>SELECT k.| FROM kupci k</code>). <i>* – all N columns</i> vstavi vse.</li>
+<li>Po <code>JOIN … ON </code> ponudi celotne pogoje iz tujih ključev (<code>n.kupec_id = k.id</code>).</li>
+<li>Preimenovanje aliasa v FROM / JOIN preimenuje njegova sklicevanja v istem stavku (en korak <kbd>Ctrl+Z</kbd>).</li>
+<li><kbd>Ctrl+/</kbd> komentira vrstice, <kbd>Ctrl+Shift+F</kbd> oblikuje (File ▸ Settings ▸ SQL formatting), <kbd>Ctrl+Shift+U</kbd> / <kbd>L</kbd> spremeni velikost črk, <kbd>Ctrl+F</kbd> išče.</li>
+</ul>
+
+<h2 id="parametri">Parametri</h2>
+<figure><img src="../img/sql-params.jpg" alt="Parametri"><figcaption>Parameter, primerjan s tujim ključem: izbira iz povezane tabele.</figcaption></figure>
+<p>Ime z dvopičjem (<code>WHERE id &gt;= :od_id</code>) je parameter. Pred zagonom baza SQL preveri (pripravi, ne izvede), okno pa vpraša za vrednosti:</p>
+<ul>
+<li>Tip je določen po stolpcu, s katerim je parameter primerjan (<code>datum BETWEEN :od AND :do</code> → Date); lahko ga spremeniš.</li>
+<li>Datumi imajo koledar; parameter, primerjan s tujim ali primarnim ključem, ponudi vrstice te tabele (tipkanje išče po ključu, <kbd>Ctrl+Space</kbd> / <b>▾</b> po vseh stolpcih).</li>
+<li>Vsak zagon se shrani kot komplet vrednosti; <b>Saved sets</b> ponudi komplete z enakimi parametri, <b>Save as…</b> komplet poimenuje.</li>
+</ul>
+<p><code>:ime</code> v nizih, komentarjih, pretvorbah <code>::</code> in v <code>:=</code> ni parameter.</p>
+
+<h2 id="copyas">Copy as / Paste from</h2>
+<p><b>Copy as ▾</b> kopira SQL (izbor ali vse) kot niz programskega jezika – C#, Java, JavaScript / TypeScript, Python, Delphi / Pascal (tudi <code>SQL.Add</code>), PHP, VB.NET, C / C++, Go …; <b>Paste from ▾</b> iz take kode vzame SQL (jezik prepozna sam). <kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> uporabita privzeti jezik. Jezike dodajaš in urejaš v File ▸ Settings ▸ Copy as / Paste from, s predogledom.</p>
+
+<h2 id="datoteke">Datoteke</h2>
+<p><b>Open… ▾</b> / <b>Save ▾</b> delata s pravimi potmi: Save zapiše nazaj v isto datoteko, Save as…, nazadnje uporabljene datoteke v meniju, Upload from this computer…. Dovoljene so <code>.sql</code>, <code>.txt</code>, <code>.ddl</code>.</p>
+
+<h2 id="vec">Še</h2>
+<ul>
+<li><b>Design</b> preklopi v <a href="design-view.html">grafični načrt</a> poizvedbe.</li>
+<li><b>Izvoz</b> rezultata: glej <a href="grid.html#izvoz">Mreža ▸ Izvoz</a>.</li>
+<li>Procedure: urejevalnik procedure ima okno za zagon s pripravljenim klicem; rezultat je v enaki mreži.</li>
+<li>Pri <a href="cross-database.html">povezavi čez več baz</a> ima urejevalnik še <b>Into table…</b>.</li>
+</ul>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

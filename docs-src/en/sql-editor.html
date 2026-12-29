@@ -1,0 +1,44 @@
+<h1>SQL editor</h1>
+<p class="lead">Write and run SQL: completion by the aliases of the statement, parameters with a dialog, several results at once, SQL as code of a programming language and back.</p>
+
+<h2 id="run">Running</h2>
+<ul>
+<li><kbd>Ctrl+Enter</kbd> / <kbd>F9</kbd> runs the statement at the cursor (or the selection), <kbd>Ctrl+Shift+Enter</kbd> / <kbd>F5</kbd> the whole script. Every result is a tab at the bottom; <b>Messages</b> lists the statements with the times and errors (a wrong statement is marked in the editor).</li>
+<li>Script separators are understood: Firebird <code>SET TERM</code>, MySQL <code>DELIMITER</code>, SQL Server <code>GO</code>, Oracle <code>/</code>, PostgreSQL <code>$$</code>.</li>
+<li><b>Stop</b> cancels a running statement. <b>Plan</b> (<kbd>Ctrl+L</kbd>) shows the plan of the database.</li>
+<li><b>Rows</b> is the size of the first page of a result; the grid reads more as you scroll.</li>
+<li>With autocommit off: <b>Commit</b> / <b>Rollback</b> in the toolbar.</li>
+</ul>
+
+<h2 id="completion">Completion and editing</h2>
+<figure><img src="../img/sql-completion.jpg" alt="Completion"><figcaption>The columns of the alias, the first entry inserts all of them.</figcaption></figure>
+<ul>
+<li>Completion (<kbd>Ctrl+Space</kbd>, by itself after two letters and after a dot): keywords and functions of the database, tables, views, procedures, schemas and <b>columns by the alias</b> (<code>SELECT k.| FROM kupci k</code>). <i>* – all N columns</i> inserts all of them.</li>
+<li>After <code>JOIN … ON </code> it offers the whole conditions from the foreign keys (<code>n.kupec_id = k.id</code>).</li>
+<li>Renaming an alias in FROM / JOIN renames its uses in the same statement (one step of <kbd>Ctrl+Z</kbd>).</li>
+<li><kbd>Ctrl+/</kbd> comments lines, <kbd>Ctrl+Shift+F</kbd> formats (File ▸ Settings ▸ SQL formatting), <kbd>Ctrl+Shift+U</kbd> / <kbd>L</kbd> changes the case, <kbd>Ctrl+F</kbd> finds.</li>
+</ul>
+
+<h2 id="params">Parameters</h2>
+<figure><img src="../img/sql-params.jpg" alt="Parameters"><figcaption>A parameter compared with a foreign key: a choice from the related table.</figcaption></figure>
+<p>A name with a colon (<code>WHERE id &gt;= :od_id</code>) is a parameter. Before running, the SQL is checked by the database (prepared, not run) and a dialog asks for the values:</p>
+<ul>
+<li>The type comes from the column it is compared with (<code>datum BETWEEN :od AND :do</code> → Date); it can be changed.</li>
+<li>Dates have a calendar; a parameter compared with a foreign or primary key offers the rows of that table (typing searches by the key, <kbd>Ctrl+Space</kbd> / <b>▾</b> by all columns).</li>
+<li>Every run is kept as a set of values; <b>Saved sets</b> offers the sets with the same parameters, <b>Save as…</b> names one.</li>
+</ul>
+<p><code>:name</code> inside strings, comments, <code>::</code> casts and <code>:=</code> is not a parameter.</p>
+
+<h2 id="copyas">Copy as / Paste from</h2>
+<p><b>Copy as ▾</b> copies the SQL (the selection or all) as a string of a programming language – C#, Java, JavaScript / TypeScript, Python, Delphi / Pascal (also <code>SQL.Add</code>), PHP, VB.NET, C / C++, Go …; <b>Paste from ▾</b> takes the SQL out of such code (the language is recognized). <kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Shift+V</kbd> use the default language. Languages are added and changed in File ▸ Settings ▸ Copy as / Paste from, with a preview.</p>
+
+<h2 id="files">Files</h2>
+<p><b>Open… ▾</b> / <b>Save ▾</b> work with real paths: Save writes back to the same file, Save as…, the recent files in the menu, Upload from this computer…. Allowed are <code>.sql</code>, <code>.txt</code>, <code>.ddl</code>.</p>
+
+<h2 id="more">More</h2>
+<ul>
+<li><b>Design</b> switches to the <a href="design-view.html">design view</a> of the query.</li>
+<li><b>Export</b> of a result: see <a href="grid.html#export">Grid ▸ Export</a>.</li>
+<li>Procedures: the editor of a procedure has a window to run it with a prepared call; the result is the same grid.</li>
+<li>On a <a href="cross-database.html">cross-database connection</a> the editor has <b>Into table…</b>.</li>
+</ul>

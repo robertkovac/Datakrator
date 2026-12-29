@@ -1,0 +1,27 @@
+<h1>Design view</h1>
+<p class="lead">A query drawn as in Access: tables with joins above, the columns, totals, sorting and conditions in a grid below. Every change writes the SQL at once.</p>
+
+<h2 id="start">Getting there</h2>
+<p><b>Design</b> in the toolbar of the SQL editor. An existing <code>SELECT</code> is read into the design; what the design cannot show (<code>WITH</code>, <code>UNION</code>, subqueries in FROM, <code>LIMIT</code>, complicated joins) stays in the SQL view. <b>SQL</b> switches back.</p>
+<figure><img src="../img/design.jpg" alt="Design view"><figcaption>Two tables joined by a foreign key, the grid of the columns below.</figcaption></figure>
+
+<h2 id="tables">Tables and joins</h2>
+<ul>
+<li>Drag a table from the list (or double-click it). Tables, views, selectable stored procedures (Firebird) and table functions (PostgreSQL, SQL Server) can be used; the arguments of a procedure are in the header of its frame (double click ▸ <b>Arguments…</b>) – by default as parameters <code>:NAME</code>; arguments with a default value are left out (<b>Use default</b>).</li>
+<li>Joins are made from the foreign keys, or by dragging a column onto a column. A click on the line: INNER / LEFT / RIGHT / FULL.</li>
+<li>Right click on a table: <b>Add all columns to the grid</b>, <b>Remove all columns from the grid</b>, <b>Add related table</b> (the tables of the foreign keys in both directions, added with the join), <b>Bring to front</b> / <b>Send to back</b>, <b>Remove table</b>.</li>
+<li>Every column shows its data type.</li>
+</ul>
+
+<h2 id="grid">The grid</h2>
+<table>
+<tr><th>Row</th><th>What</th></tr>
+<tr><td>Field, Table, Alias</td><td>The column or an expression, its table, the name in the result</td></tr>
+<tr><td>Total (Σ)</td><td>Group By, Sum, Avg, Min, Max, Count, Expression, Where</td></tr>
+<tr><td>Sort, Show</td><td>Ascending / descending, shown in the result or only used</td></tr>
+<tr><td>Criteria, Or</td><td>Conditions as in Access: <code>&gt;10</code>, <code>Ljubljana</code>, <code>Lj*</code>, <code>Null</code>, <code>between 1 and 5</code>. The same row = AND, the rows = OR</td></tr>
+</table>
+<p>The SQL is formatted by File ▸ Settings ▸ SQL formatting (also <i>JOIN lines</i>). The positions and the order of the frames are kept in the workspace.</p>
+
+<h2 id="xdb">Over several databases</h2>
+<p>On a cross-database connection the design has a choice of the database, the alias and colour of the database on every table, suggested joins between databases and what each database filters – see <a href="cross-database.html#design">Cross-database queries ▸ Design view</a>.</p>

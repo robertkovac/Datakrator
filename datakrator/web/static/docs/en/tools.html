@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · User guide</a>
+<nav><a href="index.html">Overview</a><a href="desktop.html">A program of its own</a><a href="connections.html">Connections</a><a href="sql-editor.html">SQL editor</a><a href="design-view.html">Design view</a><a href="grid.html">Grid &amp; export</a><a href="structure.html">Structure</a><a href="tools.html" class=on>Tools</a><a href="files.html">Files as databases</a><a href="import.html">Import</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Cross-database queries</a></nav>
+<a class="lang" href="../sl/tools.html" hreflang="sl">Slovenščina</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>On this page</b><a href="#common">The common steps</a><a href="#import">Import from a file</a><a href="#backup">Backup</a><a href="#restore">Restore</a><a href="#schema">Schema compare</a><a href="#data">Data compare</a><a href="#pump">Data pump</a><a href="#search">Search in the database and in the structure</a><a href="#firebird">Firebird tools</a></aside>
+<main>
+<h1>Tools</h1>
+<p class="lead">The menu <b>Tools</b>: backup and restore, structure and data compare, data pump, search in the database and in the structure – each as a wizard in its own tab, working on its own connections.</p>
+
+<h2 id="common">The common steps</h2>
+<p>The tools share their steps: the databases (cards of the connections, the schema, ⇄ swaps source and target), the tables (filter, all / none / invert, row counts), the options, the run (total progress, a row per table, the log, <b>Cancel</b>) and the result (filters with counts, a list with details, an HTML report, the log with <b>Save to a file…</b> / <b>Copy</b>). The last choices are remembered. <b>Cancel</b> stops a running query at once.</p>
+
+<h2 id="import">Import from a file</h2>
+<p>The sheets of a workbook or a CSV file into tables of a database – see <a href="import.html">Import from a file</a>.</p>
+
+<h2 id="backup">Backup</h2>
+<figure><img src="../img/tools-backup.jpg" alt="Backup"><figcaption>The options of a backup.</figcaption></figure>
+<ul>
+<li><b>SQL script</b> – readable: domains and sequences, tables in the order of the foreign keys, the data as INSERT, keys and indexes after the data, then views, procedures, triggers; runs in the SQL editor of the same kind of database.</li>
+<li><b>ZIP</b> – the structure as a script and a description, the data with their types; smaller and faster, and it can be restored into <b>another kind of database</b>.</li>
+<li><b>Firebird backup (.fbk)</b> – made by the Firebird server (gbak through the Services API): the whole database with all objects and rights. The messages of the server are shown as they come; optionally in a ZIP, only the structure, gbak options.</li>
+<li>All tables are read in one transaction (a consistent picture). The file is written as <code>.part</code> and renamed when it is complete.</li>
+</ul>
+
+<h2 id="restore">Restore</h2>
+<ul>
+<li>The file shows its content (source, date, tables and rows, objects). The target: an existing connection or a <b>new database</b> (a new SQLite file or Firebird database).</li>
+<li>Existing tables: stop, drop and create again, keep and add rows, keep and replace rows. Errors are collected in the report or stop the restore.</li>
+<li><code>.fbk</code> / <code>.gbk</code> (also in a ZIP) replace a Firebird database completely (page size, inactive indexes, commit after each table, only the structure). If the database is in use, the server refuses and the program says so.</li>
+</ul>
+
+<h2 id="schema">Schema compare</h2>
+<figure><img src="../img/tools-schema.jpg" alt="Schema compare"><figcaption>Differences by objects, the DDL of both sides side by side.</figcaption></figure>
+<p>Tables (columns, keys, foreign keys with their rules, indexes, constraints) and the code of views, procedures, triggers, sequences, domains … Options: case of names, names of constraints, the order of columns, defaults, whitespace and comments in code. The <b>synchronization script</b> target ← source has the foreign keys dropped first and added at the end; changes that the database cannot do with ALTER get the whole <a href="structure.html#steps">procedure in steps</a>. It opens in the SQL editor of the target or is saved.</p>
+
+<h2 id="data">Data compare</h2>
+<p>Rows matched by a key (the primary key or chosen columns), with a choice of columns and a WHERE per table; options for trailing spaces, case, empty = NULL, fractions of seconds and BLOBs. Values of different systems are compared by meaning. The result: different rows with marked cells, rows only in the source, only in the target. <b>Synchronize</b> (insert, update, delete) at once or as a script.</p>
+
+<h2 id="pump">Data pump</h2>
+<figure><img src="../img/tools-pump.jpg" alt="Data pump"><figcaption>The order of filling by foreign keys, by levels.</figcaption></figure>
+<p>The data of tables into another database, also of another kind. Missing tables are created (types for the target, primary key; foreign keys and indexes after the data); a mapping of columns and a WHERE per table. Modes: add rows, replace all rows, update or insert, only new rows. The order of filling follows the foreign keys (parents before children); foreign keys in a circle are solved automatically. Commit after each batch, stop or skip bad rows, triggers off, identity / sequences continued, row counts checked.</p>
+<p><b>A folder of CSV files or a workbook as the target</b> (with <i>Allow changes</i>): <b>Order &amp; checks</b> says when a file of an existing target table is open in Excel / LibreOffice – the rows could not be written to it; the copy does not start until it is closed there (<b>Check again</b>). The same holds for the import.</p>
+
+<h2 id="search">Search in the database and in the structure</h2>
+<figure><img src="../img/tools-search.jpg" alt="Search in database"><figcaption>Hits by tables and columns, the log of the search.</figcaption></figure>
+<ul>
+<li><b>Search in database</b>: a text or a value in all tables (contains / whole value / starts / ends, case, only text or all columns) and in the code of views, procedures, triggers. <b>Open in table</b> opens the table on the found row; a query of all hits opens with one click.</li>
+<li><b>Search in structure</b>: objects by name – tables, views, columns, indexes, keys, constraints, triggers, procedures, sequences, domains …; contains / whole name / starts / ends / a pattern with <code>*</code> and <code>?</code>, also by column types.</li>
+</ul>
+
+<h2 id="firebird">Firebird tools</h2>
+<p><a href="trace-audit.html">Firebird trace &amp; audit</a> and <a href="gtt-mirror.html">Firebird GTT mirror</a> have their own guides.</p>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

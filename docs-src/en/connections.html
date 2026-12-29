@@ -1,0 +1,89 @@
+<h1>Connections and the navigator</h1>
+<p class="lead">A connection is a saved way to a database: its type, where it is, how to sign in. The navigator on the left shows the connections and the objects of their databases.</p>
+
+<h2 id="new">A new connection</h2>
+<figure><img src="../img/conn-dialog.jpg" alt="The connection dialog"><figcaption>The types of databases on the left, the settings of the chosen type on the right.</figcaption></figure>
+<ol class="steps">
+<li><b>File ▸ New connection</b> (<kbd>Ctrl+Alt+Shift+N</kbd>) or <b>＋</b> on the Start page.</li>
+<li>Choose the type on the left: Firebird / InterBase, SQL Server, MySQL / MariaDB, PostgreSQL, Oracle, Access, dBase / FoxPro, SQLite, ODBC, <a href="files.html">CSV / TSV folder, Excel workbook</a> or <a href="cross-database.html">Cross-database</a>.</li>
+<li>Fill in the settings. They are in sections (Server, Database, Sign-in, Options, Behaviour) with an explanation under each field; <i>More settings below</i> at the bottom jumps to the sections lower down. Fields with a fixed set of values are lists; fields with suggested values (character set, code page, ODBC driver) have a <b>▾</b> button (also <kbd>Alt+↓</kbd> / <kbd>F4</kbd>) and accept another value too.</li>
+<li><b>Test connection</b> tries it without saving; <b>Save and connect</b> saves it and connects.</li>
+</ol>
+<p><b>Browse…</b> next to a file or a folder opens the dialog of the system (or the built-in one, where that is not possible). Values typed for one type stay when you return to it while choosing.</p>
+
+<h2 id="behaviour">Behaviour</h2>
+<ul>
+<li><b>Save password</b> – kept in the connection settings of this computer (in the system keyring when the package <code>keyring</code> is installed). Without it the program asks for the password when it connects.</li>
+<li><b>Autocommit</b> – every statement is committed at once. Off: you commit or roll back yourself (<b>Commit</b> / <b>Rollback</b>); the badge of the connection at the bottom right is then orange with <i>MANUAL TRANSACTION</i>.</li>
+<li>Firebird: <b>Transaction isolation</b> (read committed – the default, every statement sees the latest committed data; snapshot; snapshot table stability).</li>
+</ul>
+
+<h2 id="fbclient">Firebird: the client library</h2>
+<p>A Firebird connection uses the client library <code>fbclient</code> (<code>fbclient.dll</code>, <code>libfbclient.so</code>). The field <b>Client library (fbclient)</b> under Options chooses it:</p>
+<ul>
+<li><b>empty</b> – the <b>Firebird kit of the program</b> when it has one (the Windows program, see below), else the one installed on the computer;</li>
+<li><b><code>system</code></b> – always the one installed on the computer;</li>
+<li><b>a file</b> – that one, e.g. the <code>fbclient.dll</code> of Firebird 5 to have all the data types of a Firebird 4 / 5 server, or the library of an embedded Firebird.</li>
+</ul>
+<div class="note">The library is loaded once for the whole run of the program: <b>the first Firebird connection decides it</b>. When a later connection asks for another one, it still connects (with the library already loaded) and the program says so; a missing file is an error. With the client of Firebird 3 and a Firebird 4 / 5 server the program asks the server for the older types of <code>INT128</code>, <code>DECFLOAT</code> and time zones – the version of the connection shows it.</div>
+
+<h2 id="ods">Which Firebird opens which database file (ODS)</h2>
+<p>Every database file carries the version of its on-disk structure (<b>ODS</b>) in its header. <b>The engine that opens the file decides whether it can – not the version of fbclient:</b></p>
+<table>
+<tr><th>The file was made by</th><th>ODS</th><th>Opened by the engine of</th></tr>
+<tr><td>Firebird 3</td><td>12.0</td><td>Firebird 3 only</td></tr>
+<tr><td>Firebird 4</td><td>13.0</td><td>Firebird 4 and 5</td></tr>
+<tr><td>Firebird 5</td><td>13.1</td><td>Firebird 5 only</td></tr>
+</table>
+<ul>
+<li><b>Through a server</b> (Server given): the server opens the file. Every client library from Firebird 3 on talks to every server from Firebird 3 on – a Firebird 3 file needs a Firebird 3 server, whatever fbclient the program uses.</li>
+<li><b>Without a server</b> (embedded, or a local path without a server): the engine next to fbclient opens the file. The <code>fbclient.dll</code> of Firebird 5 alone refuses the files of Firebird 3: <i>unsupported on-disk structure … found 12.0, support 13.1</i>.</li>
+<li>The program says this in words when it happens: who opened the file (the server or the embedded engine), which Firebird made it, and what to do (the right server, the kit, or <code>gbak</code> backup with the old Firebird and restore with the new one – an older Firebird never opens the files of a newer one).</li>
+<li>The version of a connection shows the ODS of its database, e.g. <i>Firebird 5.0.4 · ODS 13.0 (Firebird 4)</i>.</li>
+<li><b>Already while you type the path</b> of a file on this computer, the connection dialog says under it which Firebird made it and whether it opens here – without a server: the kit or the Firebird of this computer; through a server: which server it needs – and offers <b>Upgrade to ODS 13.1…</b> when a newer Firebird is at hand.</li>
+<li>The program always gives the port in the address (<code>server/3050:file</code>): without it the client library would take the port of its own <code>firebird.conf</code>, which need not be 3050.</li>
+</ul>
+
+<h2 id="fbkit">The Firebird kit of the Windows program</h2>
+<p>The installer of the Windows program has the component <b>Firebird</b> (on by default; the portable ZIP has it too): the folder <code>firebird</code> next to <code>Datakrator.exe</code> with the <b>client library of Firebird 5 and the engines of Firebird 5 and of Firebird 3</b> (<code>Providers = Remote, Engine13, Engine12, Loopback</code>, as the Release Notes of Firebird 5 describe; Engine12 with the Visual C++ 2010 runtime and ICU of Firebird 3). So, with nothing else installed, the program</p>
+<ul>
+<li>connects to every server from Firebird 3 on, with all the data types of Firebird 5;</li>
+<li>opens database files of <b>Firebird 3, 4 and 5 without a server</b> (ODS 12.0, 13.0, 13.1).</li>
+</ul>
+<p>Only the official ZIP kits of the Firebird Project go into it, unchanged, with their licenses (IPL, IDPL); <code>firebird\kit.json</code> lists the versions. <i>Help ▸ About</i> shows the kit and what it opens. The kit also has <b>Firebird 2.5 embedded</b> (<code>firebird\fb25</code>: its engine and gbak) – not for connections (no Firebird from 3 on opens files of 1.5 – 2.5), but for the upgrade of such files (below). On Linux and macOS there is no kit (the engine of Firebird 3 for Linux needs libraries the distributions no longer ship): the program uses the Firebird installed there.</p>
+
+<h2 id="fbupgrade">Upgrade a Firebird database file</h2>
+<p>A newer Firebird does not open the files of an older one in place. <i>Tools ▸ Upgrade a Firebird database file…</i> (or <b>Upgrade…</b> under the path in the connection dialog) makes a <b>new file</b> for the newest Firebird at hand: a backup with a Firebird that opens the old file, a restore with the newest one (<code>gbak -b</code>, <code>gbak -c</code>, both without a server). The old file stays as it is.</p>
+<ul>
+<li>The dialog says before it starts: which Firebird made the file, to which ODS it goes, who backs it up and who restores it – or why it can not be done (e.g. a file of Firebird 2.5 and no Firebird 2.5 at hand).</li>
+<li>With the kit of the Windows program: files of Firebird 3, 4 and 5 – the kit alone; files of Firebird 1.5 – 2.5 (ODS 10, 11) – Firebird 2.5 of the kit backs up, Firebird 5 restores. Without the kit: the Firebird installed on the computer (its <code>gbak</code>), and more folders in <code>DBW_FB_TOOLS</code>.</li>
+<li>The new file is proposed next to the old one (<code>company_fb5.fdb</code>); the run shows its progress and the lines of gbak (the password as <code>***</code>); Cancel stops it. On an error the cause is said in words (e.g. a wrong password) and no half file is left behind. From the connection dialog the new file goes into the path.</li>
+<li>Nobody may use the old file meanwhile – no server on it. User and password: without a server Firebird from 3 on needs only the user; Firebird 2.5 on Linux checks the password in its <code>security2.fdb</code>.</li>
+</ul>
+
+<h2 id="navigator">The navigator</h2>
+<figure><img src="../img/conn-tree.jpg" alt="The navigator"><figcaption>The number of objects next to each group – also of the ones that match the filter.</figcaption></figure>
+<ul>
+<li>The tree: <i>connection → schema → kind of object → object → columns</i>. The type of the database is shown also when it is not connected (its icon and a grey label; green when connected).</li>
+<li>A double click on a connection connects and opens it; on an object it opens its editor (a table: data, structure, DDL).</li>
+<li>Next to every group (Tables, Views, Procedures …) is the number of objects, counted in the background. <b>Filter objects…</b> filters by name and shows e.g. <b>3</b> / 4.</li>
+<li><b>system objects</b> shows the system tables and schemas (Firebird <code>RDB$</code> / <code>MON$</code>, PostgreSQL <code>pg_catalog</code> …) – read-only.</li>
+<li>The context menu (right click): open, edit the definition, generate SELECT / INSERT / UPDATE / DELETE / DDL, new object, drop, refresh. A connection to a file or a folder (SQLite, Access, dBase, CSV, a workbook) also has <b>Open the folder</b> / <b>Show the file in its folder</b>.</li>
+</ul>
+
+<h2 id="workspace">Workspace and tabs</h2>
+<ul>
+<li>Open connections and tabs (SQL text and design, filters of tables, unsaved code of objects) are saved as you work and restored at the next start. <b>File ▸ Save workspace (as…)</b> keeps named workspaces.</li>
+<li>Tabs can be dragged to another place; <b>‹ ›</b> scroll them, <b>▾</b> lists all of them. <b>Window</b> lists the open windows.</li>
+<li><b>Open in a new window</b> (the context menu of a tab, or <b>Window ▸ Open this tab in a new window</b>) moves the tab into a window of its own – in the browser a new tab of the browser, in the window of the program (<code>datakrator.window</code>) a new window of the program, e.g. for a second screen. It shows only that tab (<b>Window ▸ Show the navigator</b> shows the navigator too), the tab goes with its SQL, design, filters or code, and a running Firebird trace goes on there. Closing its last tab closes the window. Such a window does not change the saved workspace. The whole state goes along: a tool on the same step with all its choices (also while it runs – an import or a data pump goes on in the new window, its progress and its report come there), a query with its results (the rows loaded so far, the messages; <b>Load all</b> reads the rest there from the same cursor of the server) and with how its grids show them (sorting, filters, the search, computed columns, widths, hidden columns), a table with its loaded rows, its view and its <b>changes not committed</b> (commit them there), a trace running or stopped with its events. Only a table whose structure is being changed, or whose detail table has changes not committed, stays where it is. In the new window <b>⇤</b> on the tab (one click), the context menu of the tab or <b>Window ▸ Return this tab to the main window</b> moves it back to the first window, again with all its state.</li>
+<li><b>Pull a tab out</b>: drag a tab down from the strip into the page (or out of the window) – <i>Release to open in a new window</i> – and let go: it opens in a new window, as with the context menu.<figure><img src="../img/tab-tear-out.jpg" alt="A tab pulled out of the strip"><figcaption>Pulled down from the strip: released, it opens in a new window.</figcaption></figure></li>
+<li><b>Reopened at the next start</b>: windows of single tabs that are open when the program (its main window) is closed open again the next time, with their tabs (with <i>Restore the workspace when the program starts</i> on in the settings). A window closed by itself earlier is not. A browser blocks windows a page opens by itself: then a bar at the bottom has a button for each of them. Reloading such a window (F5) keeps its tabs.</li>
+<li><b>Back to its place</b>: a tab that returns to the main window goes back to the place it had in the strip.</li>
+<li><b>Drag it back</b>: in a window of single tabs drag the tab into the strip of the main window – a line shows where it goes; let go and it is there (with all its state), the other window closes.</li>
+<li><b>A table with its detail table</b> moves with the detail too – linked to the same master row, with its rows and changes not committed.</li>
+<li><b>Window ▸ Other windows</b> lists the windows of single tabs open now (in them also <i>The main window</i>); a click brings that window to the front. In the window of the program the windows also open again <b>where they were and as big as they were</b> (if that screen is still there).<figure><img src="../img/window-other-windows.jpg" alt="Window menu with the other windows"><figcaption>Window ▸ Other windows: a click brings the window to the front.</figcaption></figure></li>
+<li><b>Into a window that is open already</b>: the context menu of the tab ▸ <b>Move to the window: …</b>, or pull the tab out of the strip – a list of the open windows appears – and drop it on one of them (<i>Release to move it to …</i>).<figure><img src="../img/tab-drop-on-window.jpg" alt="A tab dropped on an open window"><figcaption>Pulled out of the strip and dropped on an open window.</figcaption></figure></li>
+<li><b>Window ▸ Merge all windows into this one</b> (in the main window): every window of single tabs sends its tabs back, each to its place, and closes.</li>
+<li>The title of such a window (also on the taskbar) is the tab and its connection, e.g. <i>Query 1 – Demo SQLite – Datakrator</i>.</li>
+<li><kbd>Ctrl+Alt+N</kbd> opens a new query of the active connection – in the navigator, of the connection chosen there.</li>
+</ul>

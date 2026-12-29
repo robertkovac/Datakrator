@@ -1,0 +1,50 @@
+<h1>Firebird GTT mirror</h1>
+<p class="lead">Vrstice globalne začasne tabele (GTT) pripadajo povezavi ali transakciji, ki jih je zapisala – nobena druga povezava jih ne more prebrati. GTT mirror sproti gradi njihovo kopijo, medtem ko povezava spreminja tabelo, in jo lahko uporabite v svojem SQL-u.</p>
+
+<p><b>Tools ▸ Firebird GTT mirror</b> (<kbd>Ctrl+Alt+Shift+G</kbd>). Koraki: <b>Database → Table → Connection → Mirror</b>.</p>
+
+<h2 id="delovanje">Kako deluje</h2>
+<p>Trace seja spremlja izbrano povezavo (samo njo): njene stavke z vrednostmi parametrov, transakcije in statistiko po tabelah. Vsak <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> in <code>UPDATE OR INSERT</code> v tabelo se ponovi v povezavi ogledala – v lastni transakciji za vsako transakcijo spremljane povezave; ponovijo se tudi commit, rollback in commit retaining. Pogoje, privzete vrednosti, izračunana polja in varne triggerje izvede sam Firebird, zato se kopija obnaša kot izvirnik, tudi pri <code>ON COMMIT DELETE ROWS</code>.</p>
+
+<h2 id="tabela">Tabela</h2>
+<p>Seznam globalnih začasnih tabel (komu pripadajo vrstice: povezavi ali transakciji) in analiza izbrane:</p>
+<ul>
+<li><b>Triggers</b> – kateri se ponovijo in kateri ne (pišejo v trajne tabele, uporabljajo generator, kličejo proceduro, pošiljajo dogodke, izvajajo dinamični SQL, imajo avtonomno transakcijo).</li>
+<li><b>Identity</b> stolpci – <code>INSERT</code> brez vrednosti zanje se ne ponovi (vzel bi vrednost generatorja).</li>
+<li><b>Also written by</b> – procedure, triggerji drugih tabel in funkcije, ki pišejo v tabelo. Trace stavkov znotraj njih ne pokaže; ogledalo njihove spremembe prijavi (statistika stavka), samo pa jih ne more ponoviti.</li>
+</ul>
+
+<h2 id="povezava">Povezava in kam gredo vrstice</h2>
+<p>Povezavo izberete s seznama odprtih povezav (ali ta program). Za spremljanje povezave drugega uporabnika potrebujete SYSDBA, lastništvo baze ali <code>TRACE_ANY_ATTACHMENT</code>.</p>
+<p><b>Mirrored rows go to</b>:</p>
+<ul>
+<li><b>The connection of Datakrator</b> (privzeto) – potrjene vrstice vidijo SQL editor, prikaz podatkov tabele in ostala orodja, npr. <code>SELECT * FROM TG_P</code> ali join s trajnimi tabelami. Ob začetku se lahko pobrišejo vrstice, ki jih ta povezava v tabeli že ima.</li>
+<li><b>A connection of its own</b> – samo v pogledu ogledala.</li>
+</ul>
+<div class="note"><b>Začetek:</b> ogledalo začne prazno – vrstice, zapisane pred začetkom, niso znane. Ogledalo opozori, ko je povezava v tabelo že kaj zapisala.</div>
+
+<h2 id="ogledalo">Ogledalo</h2>
+<figure><img src="../img/gtt-mirror.jpg" alt="Ogledalo"><figcaption>Levo transakcije, v sredini vrstice, spodaj spremembe.</figcaption></figure>
+<ul>
+<li><b>Picture of</b>: odprta transakcija spremljane povezave (s še nepotrjenimi spremembami) ali <b>Committed rows</b> (<code>ON COMMIT PRESERVE ROWS</code>).</li>
+<li>Nove vrstice so zelene, spremenjene rumene.</li>
+<li><b>Changes</b>: vsak stavek, ki je spremenil tabelo – ponovljen ✓, ni ponovljen ⤼, napaka ✕, drugačno število vrstic ≠, ni viden ! (sprememba znotraj procedure ali triggerja), zagnan na zahtevo ▶. Klik pokaže SQL s parametri, <b>Open in SQL editor</b>, <b>Copy</b>; <b>Save…</b> shrani dnevnik.</li>
+<li>Stanje: <b>matches the original</b> ali število razlik.</li>
+<li>Ko se spremljana povezava zapre, se ogledalo ustavi; potrjene vrstice ostanejo v povezavi Datakratorja, dokler jih ne pobrišete (<b>Delete rows</b>).</li>
+</ul>
+
+<h2 id="varnost">Varnost in Run</h2>
+<p>Stavek se ne ponovi, če bi spremenil kaj zunaj kopije v ogledalu: generator (<code>GEN_ID</code>, <code>NEXT VALUE FOR</code>, identity stolpec brez vrednosti), klic procedure ali funkcije, trigger tabele s stranskimi učinki. V dnevniku je naveden z razlogom.</p>
+<p>Vsak stavek, ki je v izvirniku spremenil tabelo, se preveri s statistiko strežnika – zato so spremembe znotraj procedur prijavljene kot razlike.</p>
+<p><b>▶ Run</b> (v podrobnostih takega stavka) ga vseeno izvede v ogledalu, po potrditvi, ki pove, zakaj ni bil ponovljen in da so spremembe izven kopije resnične. Izvede se v transakciji ogledala za njegovo transakcijo ali – če je bila ta potrjena (<code>PRESERVE ROWS</code>) – v lastni transakciji, ki se potrdi. Preklicano transakcijo zavrne.</p>
+
+<h2 id="sql">SQL na sliki</h2>
+<figure><img src="../img/gtt-sql.jpg" alt="SQL on the picture"><figcaption>SELECT v transakciji slike.</figcaption></figure>
+<p>SQL editor vidi samo potrjene vrstice. <b>SQL on the picture</b> izvede en <code>SELECT</code> (tudi z joini na trajne tabele) v transakciji prikazane slike – tako so dosegljive tudi vrstice odprte transakcije in tabel <code>ON COMMIT DELETE ROWS</code>. <b>To SQL editor</b> prenese poizvedbo v editor.</p>
+
+<h2 id="omejitve">Omejitve</h2>
+<ul>
+<li>Firebird 3 – 5 ne beleži stavkov znotraj procedur in triggerjev: tabelo, ki jo polni procedura, je mogoče le prijaviti ali klic zagnati z <b>Run</b>.</li>
+<li>Trace izpiše besedilne vrednosti do nastavljene dolžine in brez vrednosti BLOB; Firebird 4 / 5 ne izpiše vrednosti tipov s časovnim pasom.</li>
+<li>Stavki, odvisni od trenutka (<code>CURRENT_TIMESTAMP</code>) ali od drugih tabel, ki so se medtem spremenile, lahko pri ponovitvi dajo drugačen rezultat.</li>
+</ul>

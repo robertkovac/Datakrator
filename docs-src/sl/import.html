@@ -1,0 +1,33 @@
+<h1>Uvoz iz datoteke</h1>
+<p class="lead">Listi delovnega zvezka (.xlsx, .xlsm, .ods, .xls) ali datoteka CSV / TSV v tabele katerekoli baze – nove ali obstoječe tabele, s preslikavo stolpcev, s potrditvijo po vsakem paketu.</p>
+
+<h2 id="datoteka">Datoteka</h2>
+<figure><img src="../img/import-file.jpg" alt="Datoteka"><figcaption>Listi, najdeni v zvezku, kje je bil najden vsak in njegovi stolpci.</figcaption></figure>
+<ol class="steps">
+<li><b>Tools ▸ Import from a file</b> (<kbd>Ctrl+Alt+Shift+I</kbd>).</li>
+<li>Vpiši pot ali <b>Browse…</b>, nato <b>Read the file</b>. Zvezek: imena stolpcev (auto / first row / none). Datoteka CSV: ločilo, kodiranje in prva vrstica (auto jih ugotovi sam).</li>
+<li>Seznam pokaže najdene tabele: vsako tabelo zvezka in vsak list s podatki (naslov nad podatki je izpuščen), s številom vrstic in stolpci z njihovimi tipi.</li>
+</ol>
+<p>Datoteka se odpre kot začasna povezava programa – ne shrani se in ni v navigatorju. (Za poizvedbe nad datoteko s SQL jo dodaj kot povezavo: <a href="files.html">Datoteke kot baze</a>.)</p>
+
+<h2 id="cilj">Cilj in listi</h2>
+<figure><img src="../img/import-sheets.jpg" alt="Listi"><figcaption>Nova tabela z novim oštevilčenim primarnim ključem ID.</figcaption></figure>
+<ul>
+<li><b>Target</b>: baza, v katero uvažaš (povezava, ki ni odprta, se poveže).</li>
+<li><b>Primarni ključ nove tabele</b> (v odprtem listu): <i>None</i>, <i>Chosen columns</i> (njihove vrednosti morajo biti izpolnjene in različne – naslednji korak prešteje vrstice, ki niso), ali <i>A new column numbered 1, 2, 3 …</i> (prvi stolpec tabele, npr. <code>ID</code>). Data pump iz baze ponudi še <i>As in the source</i>.</li>
+<li><b>Indexes and foreign keys</b> (v odprtem listu, za novo tabelo): indeks ali enolični indeks na stolpcu in tuji ključi iz stolpca na primarni ključ tabele, ki je v cilju (npr. <code>kupec_id → kupci</code>). Dodajo se po podatkih; tuji ključ se ne ustvari, če nekatere vrstice v tej tabeli nimajo para – poročilo pove, koliko jih je (SQLite ima tuje ključe v <code>CREATE TABLE</code>, zato take vrstice tam ne uspejo že pri vstavljanju).</li>
+<li><b>Sheets</b>: izberi, kaj uvoziš. Tabela z enakim imenom v cilju se polni (<i>fills</i>), sicer se ustvari (<i>new</i>). <b>▸</b> odpre list: ime ciljne tabele (vpiši ime obstoječe tabele, da jo polniš), stolpci – pri novi tabeli kateri se kopirajo, pri obstoječi v kateri stolpec gre posamezen – in filter (pogoj SQL, npr. <code>Cena &gt; 0</code>).</li>
+</ul>
+
+<figure><img src="../img/import-fk.jpg" alt="Indeksi in tuji ključi"><figcaption>Indeks na datum in tuji ključ kupec_id → kupci.</figcaption></figure>
+
+<h2 id="moznosti">Možnosti, preverjanje, izvedba</h2>
+<ul>
+<li><b>Options</b>: dodaj vrstice, zamenjaj vse vrstice, posodobi ali vstavi (po ključu), samo nove vrstice; vrstic na paket (vsak paket se potrdi); ustavi ob prvi napaki ali preskoči slabe vrstice (so v poročilu); presledki na koncu in prazna besedila.</li>
+<li><b>Order &amp; checks</b>: tabele po vrsti, tipi stolpcev novih tabel v ciljni bazi (INTEGER, REAL / NUMERIC, DATE, TIMESTAMP, BOOLEAN, VARCHAR …, kot jih poimenuje baza), opozorila.</li>
+<li><b>Import</b>: napredek po tabelah; <b>Report</b>: prebrane, vstavljene, posodobljene, preskočene in neuspele vrstice, z neuspelimi vrsticami in napakami; <b>↗</b> odpre tabelo, <b>Save the report (HTML)</b>.</li>
+</ul>
+<p>Kartice koraka <b>Order &amp; checks</b> povedo, kaj sta vir in cilj – <i>CSV file</i>, <i>Excel workbook</i>, <i>Calc workbook</i>, <i>CSV files</i> (mapa) – ali vrsto baze.</p>
+<p><b>V datoteke CSV ali zvezek:</b> ko je datoteka obstoječe ciljne tabele odprta v drugem programu, <b>Order &amp; checks</b> opozori in uvoz počaka, da jo tam zapreš (<b>Check again</b>).</p>
+<p><b>V lastnem oknu:</b> kontekstni meni zavihka ▸ <b>Open in a new window</b> premakne uvoz z vsemi izbirami – tudi med izvajanjem: teče naprej v novem oknu, napredek in poročilo prideta tja (glej <a href="connections.html">Povezave</a>).</p>
+<div class="note">Uvoz je <a href="tools.html#pump">data pump</a> z datoteko kot virom – enake možnosti in enako preverjanje.</div>

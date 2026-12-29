@@ -1,0 +1,47 @@
+<h1>Mreža, formule in izvoz</h1>
+<p class="lead">Podatki tabel in rezultati poizvedb so v mreži, ki deluje kot Excel: filtri v glavah stolpcev, izbor s seštevki, urejanje, ki se zapiše šele ob Commit, stolpci, izračunani s formulami, in izvoz v veliko formatov.</p>
+
+<h2 id="pregled">Pregled</h2>
+<figure><img src="../img/grid-data.jpg" alt="Mreža"><figcaption>Podatki tabele: tipi in ključi v glavah, zgoraj orodna vrstica.</figcaption></figure>
+<ul>
+<li><b>▾ v glavi stolpca</b>: razvrščanje (<kbd>Shift</kbd>+klik doda ključ), filter po pogoju in po seznamu vrednosti.</li>
+<li>Glava pokaže tip (<code>VARCHAR(80)</code>, <code>NUMERIC(10,2)</code>), 🔑 primarni ključ, ↗ tuji ključ.</li>
+<li>Klik / <kbd>Shift</kbd>+klik / vlečenje izbere celice: spodaj so vsota, povprečje in število; <kbd>Ctrl+C</kbd> kopira (v Excel).</li>
+<li>Glavo povleci za premik stolpca, njen rob za širino (dvoklik = samodejna širina). <kbd>Ctrl+G</kbd> najde stolpec.</li>
+<li>Tabela ima nad mrežo polji <b>WHERE</b> in <b>ORDER BY</b> (pošljeta se strežniku); vrstice se berejo po straneh, ⏭ prebere preostanek.</li>
+<li>BLOB pokaže velikost, vrsto in začetek besedila; dvoklik odpre pregledovalnik (slika, besedilo, hex) s prenosom.</li>
+<li>File ▸ Settings ▸ Data display: ločila, decimalke in oblike datumov (spremeni se le prikaz).</li>
+</ul>
+
+<h2 id="urejanje">Urejanje</h2>
+<ul>
+<li>Dvoklik, <kbd>F2</kbd> ali kar tipkanje. <kbd>Delete</kbd> = NULL, <kbd>Insert</kbd> = nova vrstica, <kbd>Ctrl+Delete</kbd> = označi za brisanje. Spremenjene celice so rumene, nove vrstice zelene, izbrisane prečrtane.</li>
+<li><b>Nič se ne zapiše takoj</b>: <b>✔ Commit</b> pošlje vse spremembe v eni transakciji (če katera ne uspe, se razveljavijo vse), <b>↺ Rollback</b> jih zavrže, <b>SQL</b> pokaže stavke. Vrstice se prepoznajo po primarnem ključu (brez njega po vseh stolpcih).</li>
+<li>Logični stolpci so potrditvena polja; datumi imajo koledar (<kbd>F4</kbd> / <kbd>Alt+↓</kbd>).</li>
+<li>Stolpec s tujim ključem: tipkanje odpre vrstice povezane tabele, iskanje po ključu; <kbd>Ctrl+Space</kbd> / <b>▾</b> išče po vseh njenih stolpcih. ↗ (ali <kbd>Ctrl</kbd>+klik) odpre povezano vrstico.</li>
+<li><b>⇲ Detail ▾</b> pod tabelo odpre tabelo, ki se sklicuje nanjo, filtrirano po trenutni vrstici (master–detail).</li>
+</ul>
+
+<h2 id="formule">Izračunani stolpci (formule)</h2>
+<figure><img src="../img/grid-formula.jpg" alt="Formula"><figcaption>Lookup v drugo tabelo baze.</figcaption></figure>
+<p><b>ƒx New column</b> doda stolpec, izračunan v mreži (le prikazan, ne shranjen). Formule pišeš kot v Excelovih tabelah:</p>
+<ul>
+<li><code>[@Stolpec]</code> je vrednost iste vrstice, <code>[Stolpec]</code> znotraj SUM, AVERAGE, COUNTIF … cel stolpec. Argumente loči <code>,</code> ali <code>;</code>.</li>
+<li>Funkcije: računske, besedilne, datumske, IF / IFS / IFERROR, SUMIF / COUNTIF ter iskalne <b>XLOOKUP, VLOOKUP, LOOKUP, MATCH, XMATCH, INDEX</b>.</li>
+<li>Obseg je lahko stolpec <b>druge tabele v bazi</b>: <code>=XLOOKUP([@kupec_id]; kupci[id]; kupci[naziv]; "?")</code>, <code>=VLOOKUP([@kupec_id]; kupci; 3; FALSE)</code>. Tabela se prebere enkrat (do 200.000 vrstic).</li>
+<li>Urejevalnik ima dopolnjevanje in predogled prvih vrstic; izračunani stolpci so vidni tudi v seznamih povezanih tabel.</li>
+</ul>
+
+<h2 id="izvoz">Izvoz</h2>
+<figure><img src="../img/grid-export.jpg" alt="Izvoz"><figcaption>Prvi korak: format.</figcaption></figure>
+<p><b>⇩ Export</b> v orodni vrstici mreže (ali <kbd>Ctrl+Shift+E</kbd> ali kontekstni meni ▸ Export the selection…) je čarovnik: <b>Format</b> → <b>Rows &amp; columns</b> → <b>Options</b> → <b>Preview &amp; export</b>.</p>
+<ul>
+<li>Formati: SQL skripta (INSERT, UPDATE, INSERT OR UPDATE v narečju cilja), Excel (.xlsx), besedilo z ločilom (CSV), fiksna širina, XML, JSON, tabeli HTML in Markdown.</li>
+<li>Vrstice: vse (preostanek se prebere s strežnika), naložene, od–do ali izbrane celice. Upoštevajo se filtri in razvrstitev mreže.</li>
+<li>V datoteko, v odložišče ali (SQL) v nov SQL urejevalnik. Nastavitve vsakega formata se zapomnijo.</li>
+<li><b>Save to ▸ A file on disk</b> (korak Options, kartica <i>File</i>): datoteka se shrani neposredno v mapo, ki jo izbereš – tudi v spletni različici (mapa računalnika, kjer teče Datakrator), ne kot prenos brskalnika. Datoteka, ki že obstaja, se zamenja šele po vprašanju (<b>Replace</b>); če je odprta v Excelu / LibreOfficu, se to pove prej – takrat se ne zapiše, vrstica pa izgine sama, ko jo tam zapreš. Okno si zapomni izbiro in mapo.<figure><img src="../img/export-to-disk.jpg" alt="Izvoz v datoteko na disku"><figcaption>Datoteka na disku: odprta je v drugem programu – povedano pred izvozom.</figcaption></figure></li>
+<li><b>Pri datoteki na disku</b> še: <b>Recent</b> – zadnje mape kot gumbi (in v <i>Browse…</i> levo; koliko: <b>File ▸ Settings ▸ General ▸ Export</b>, privzeto 5, 0 = nobene); <b>Compress</b> – <i>ZIP archive (.zip)</i> ali <i>gzip (.gz)</i>, npr. <code>kupci.csv.zip</code>, manjše pri velikih izvozih; <b>Add the date and time to the name</b> – <code>kupci_2026-12-26_1725.csv</code>, da prejšnje datoteke ostanejo (v isti minuti se dodajo sekunde); pri CSV <b>If the file is there ▸ Append the rows at the end</b> – brez imen stolpcev, v koncu vrstic datoteke (nestisnjeno); kartica pokaže stolpce datoteke, in ko ima izvoz druge stolpce, to pove vprašanje, preden se karkoli zapiše (<b>Append anyway</b> / <b>Cancel</b>). Obvestilo po shranjevanju ima <b>Open the folder</b> in <b>Open the file</b>.</li>
+<li><b>Hitri izvoz – Ctrl+Alt+Shift+E</b> (v mreži, v SQL urejevalniku za njegove rezultate; tudi v kontekstnem meniju mreže): zadnja oblika z možnostmi, v zadnjo mapo, brez okna. Okno se pokaže le, ko je treba kaj odločiti – pred prvim izvozom v mapo ali za vprašanje pred zamenjavo datoteke.</li>
+<li>Excel: <b>Export to ▸ A new sheet in an existing workbook</b> doda vrstice kot nov list izbranega zvezka (<code>.xlsx</code>, <code>.xlsm</code>); drugi listi ostanejo, najprej se naredi kopija <code>.bak</code>, zasedeno ime lista dobi številko – ali pa se z <i>A sheet of the same name: replace it</i> ta list zamenja na svojem mestu. Zvezek z grafi ali slikami se ne spremeni (izgubili bi se). Ko je zvezek odprt v Excelu / LibreOfficu, to takoj, ko ga izbereš, pove vrstica, izvoz pa vanj ne piše (tisti program bi čez nov list shranil svojo kopijo) – zapri ga tam; vrstica nato izgine sama.</li>
+<li><b>Shranjevanje v datoteko v oknu programa</b>: ko izbrana datoteka že obstaja in je odprta v Excelu / LibreOfficu, to pove vprašanje – <b>Try again</b>, ko jo tam zapreš, <b>Another name…</b> ali <b>Cancel</b>; čeznjo se ne shrani. (Brskalnik prenos vedno shrani kot novo datoteko – s številko, če je ime zasedeno.)</li>
+</ul>

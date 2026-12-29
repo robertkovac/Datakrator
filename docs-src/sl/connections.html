@@ -1,0 +1,89 @@
+<h1>Povezave in navigator</h1>
+<p class="lead">Povezava je shranjena pot do baze: vrsta baze, kje je in kako se prijaviš. Navigator na levi pokaže povezave in objekte njihovih baz.</p>
+
+<h2 id="nova">Nova povezava</h2>
+<figure><img src="../img/conn-dialog.jpg" alt="Okno povezave"><figcaption>Vrste baz levo, nastavitve izbrane vrste desno.</figcaption></figure>
+<ol class="steps">
+<li><b>File ▸ New connection</b> (<kbd>Ctrl+Alt+Shift+N</kbd>) ali <b>＋</b> na začetni strani.</li>
+<li>Levo izberi vrsto: Firebird / InterBase, SQL Server, MySQL / MariaDB, PostgreSQL, Oracle, Access, dBase / FoxPro, SQLite, ODBC, <a href="files.html">mapa CSV / TSV, Excelov zvezek</a> ali <a href="cross-database.html">Cross-database</a>.</li>
+<li>Izpolni nastavitve. Razdeljene so v razdelke (Server, Database, Sign-in, Options, Behaviour), pod vsakim poljem je razlaga; <i>More settings below</i> na dnu skoči na nižje razdelke. Polja s stalnim naborom vrednosti so spustni seznami; polja s predlaganimi vrednostmi (znakovni nabor, kodna stran, ODBC gonilnik) imajo gumb <b>▾</b> (tudi <kbd>Alt+↓</kbd> / <kbd>F4</kbd>) in sprejmejo tudi drugo vrednost.</li>
+<li><b>Test connection</b> povezavo preizkusi brez shranjevanja; <b>Save and connect</b> jo shrani in poveže.</li>
+</ol>
+<p><b>Browse…</b> ob datoteki ali mapi odpre sistemsko okno (ali vgrajeno, kjer sistemsko ni mogoče). Vrednosti, vpisane pri eni vrsti, ostanejo, če se med izbiranjem vrneš nanjo.</p>
+
+<h2 id="obnasanje">Obnašanje</h2>
+<ul>
+<li><b>Save password</b> – hrani se v nastavitvah povezave tega računalnika (v sistemskem keyringu, če je nameščen paket <code>keyring</code>). Brez tega program geslo vpraša ob povezovanju.</li>
+<li><b>Autocommit</b> – vsak stavek se takoj potrdi. Izključeno: potrjuješ ali preklicuješ sam (<b>Commit</b> / <b>Rollback</b>); značka povezave spodaj desno je tedaj oranžna z oznako <i>MANUAL TRANSACTION</i>.</li>
+<li>Firebird: <b>Transaction isolation</b> (read committed – privzeto, vsak stavek vidi zadnje potrjene podatke; snapshot; snapshot table stability).</li>
+</ul>
+
+<h2 id="fbclient">Firebird: knjižnica odjemalca</h2>
+<p>Povezava Firebird uporablja knjižnico odjemalca <code>fbclient</code> (<code>fbclient.dll</code>, <code>libfbclient.so</code>). Polje <b>Client library (fbclient)</b> v razdelku Options jo izbere:</p>
+<ul>
+<li><b>prazno</b> – <b>Firebird komplet programa</b>, če ga ima (program za Windows, glejte spodaj), sicer knjižnica, nameščena na računalniku;</li>
+<li><b><code>system</code></b> – vedno knjižnica, nameščena na računalniku;</li>
+<li><b>datoteka</b> – ta, npr. <code>fbclient.dll</code> Firebirda 5 za vse podatkovne tipe strežnika Firebird 4 / 5 ali knjižnica vgrajenega (embedded) Firebirda.</li>
+</ul>
+<div class="note">Knjižnica se naloži enkrat za ves čas delovanja programa: <b>odloči prva povezava Firebird</b>. Če kasnejša povezava zahteva drugo, se vseeno poveže (z že naloženo knjižnico) in program to pove; neobstoječa datoteka je napaka. Z odjemalcem Firebirda 3 in strežnikom Firebird 4 / 5 program strežnik prosi za starejše tipe namesto <code>INT128</code>, <code>DECFLOAT</code> in časovnih pasov – to je vidno v različici povezave.</div>
+
+<h2 id="ods">Kateri Firebird odpre katero datoteko baze (ODS)</h2>
+<p>Vsaka datoteka baze ima v glavi različico svoje zgradbe na disku (<b>ODS</b>). <b>Ali jo lahko odpre, odloči jedro (engine), ki jo odpira – ne različica fbclient:</b></p>
+<table>
+<tr><th>Datoteko je naredil</th><th>ODS</th><th>Odpre jo jedro</th></tr>
+<tr><td>Firebird 3</td><td>12.0</td><td>samo Firebird 3</td></tr>
+<tr><td>Firebird 4</td><td>13.0</td><td>Firebird 4 in 5</td></tr>
+<tr><td>Firebird 5</td><td>13.1</td><td>samo Firebird 5</td></tr>
+</table>
+<ul>
+<li><b>Prek strežnika</b> (vpisan Server): datoteko odpre strežnik. Vsaka knjižnica odjemalca od Firebirda 3 naprej se pogovarja z vsakim strežnikom od Firebirda 3 naprej – datoteka Firebirda 3 potrebuje strežnik Firebird 3, ne glede na fbclient programa.</li>
+<li><b>Brez strežnika</b> (embedded ali lokalna pot brez strežnika): datoteko odpre jedro poleg fbclient. Sam <code>fbclient.dll</code> Firebirda 5 datotek Firebirda 3 ne odpre: <i>unsupported on-disk structure … found 12.0, support 13.1</i>.</li>
+<li>Program to pove z besedami: kdo je odpiral datoteko (strežnik ali vgrajeno jedro), kateri Firebird jo je naredil in kaj storiti (pravi strežnik, komplet ali <code>gbak</code> – varnostna kopija s starim Firebirdom in obnova z novim; starejši Firebird nikoli ne odpre datotek novejšega).</li>
+<li>Različica povezave pokaže ODS njene baze, npr. <i>Firebird 5.0.4 · ODS 13.0 (Firebird 4)</i>.</li>
+<li><b>Že med vnosom poti</b> do datoteke na tem računalniku dialog povezave pod njo pove, kateri Firebird jo je naredil in ali se tu odpre – brez strežnika: komplet ali Firebird tega računalnika; prek strežnika: kateri strežnik potrebuje – in ponudi <b>Upgrade to ODS 13.1…</b>, ko je na voljo novejši Firebird.</li>
+<li>Program v naslovu vedno navede vrata (<code>strežnik/3050:datoteka</code>): brez njih bi knjižnica odjemalca vzela vrata iz svojega <code>firebird.conf</code>, ki niso nujno 3050.</li>
+</ul>
+
+<h2 id="fbkit">Firebird komplet programa za Windows</h2>
+<p>Namestitveni program za Windows ima komponento <b>Firebird</b> (privzeto izbrano; ima jo tudi prenosni ZIP): mapo <code>firebird</code> poleg <code>Datakrator.exe</code> z <b>odjemalcem Firebirda 5 ter jedroma Firebirda 5 in Firebirda 3</b> (<code>Providers = Remote, Engine13, Engine12, Loopback</code>, kot opisujejo Release Notes Firebirda 5; Engine12 z izvajalnim okoljem Visual C++ 2010 in ICU Firebirda 3). Tako program brez česarkoli drugega</p>
+<ul>
+<li>se poveže z vsakim strežnikom od Firebirda 3 naprej, z vsemi podatkovnimi tipi Firebirda 5;</li>
+<li>odpre datoteke baz <b>Firebird 3, 4 in 5 brez strežnika</b> (ODS 12.0, 13.0, 13.1).</li>
+</ul>
+<p>V komplet gredo samo uradni ZIP kompleti projekta Firebird, nespremenjeni, z licencami (IPL, IDPL); <code>firebird\kit.json</code> navede različice. <i>Help ▸ About</i> pokaže komplet in kaj odpre. Komplet ima tudi <b>vgrajeni Firebird 2.5</b> (<code>firebird\fb25</code>: jedro in gbak) – ne za povezave (noben Firebird od 3 naprej ne odpre datotek 1.5 – 2.5), ampak za nadgradnjo takih datotek (spodaj). Na Linuxu in macOS kompleta ni (jedro Firebirda 3 za Linux potrebuje knjižnice, ki jih distribucije ne vsebujejo več): program uporabi tam nameščeni Firebird.</p>
+
+<h2 id="fbupgrade">Nadgradnja datoteke baze Firebird</h2>
+<p>Novejši Firebird datotek starejšega ne odpre na mestu. <i>Tools ▸ Upgrade a Firebird database file…</i> (ali <b>Upgrade…</b> pod potjo v dialogu povezave) naredi <b>novo datoteko</b> za najnovejši Firebird, ki je na voljo: varnostno kopijo s Firebirdom, ki odpre staro datoteko, in obnovo z najnovejšim (<code>gbak -b</code>, <code>gbak -c</code>, oboje brez strežnika). Stara datoteka ostane nespremenjena.</p>
+<ul>
+<li>Dialog pred začetkom pove: kateri Firebird je naredil datoteko, v kateri ODS gre, kdo naredi kopijo in kdo obnovo – ali zakaj se ne da (npr. datoteka Firebirda 2.5 in ni Firebirda 2.5).</li>
+<li>S kompletom programa za Windows: datoteke Firebirda 3, 4 in 5 – sam komplet; datoteke Firebirda 1.5 – 2.5 (ODS 10, 11) – kopijo naredi Firebird 2.5 iz kompleta, obnovi Firebird 5. Brez kompleta: Firebird, nameščen na računalniku (njegov <code>gbak</code>), in dodatne mape v <code>DBW_FB_TOOLS</code>.</li>
+<li>Nova datoteka je predlagana poleg stare (<code>podjetje_fb5.fdb</code>); med delom so vidni napredek in vrstice gbak (geslo kot <code>***</code>); Cancel ga ustavi. Ob napaki je vzrok povedan z besedami (npr. napačno geslo) in ne ostane polovična datoteka. Iz dialoga povezave gre nova datoteka v pot.</li>
+<li>Stare datoteke medtem ne sme uporabljati nihče – noben strežnik. Uporabnik in geslo: brez strežnika Firebird od 3 naprej potrebuje le uporabnika; Firebird 2.5 na Linuxu preveri geslo v svojem <code>security2.fdb</code>.</li>
+</ul>
+
+<h2 id="navigator">Navigator</h2>
+<figure><img src="../img/conn-tree.jpg" alt="Navigator"><figcaption>Število objektov ob vsaki skupini – tudi tistih, ki ustrezajo filtru.</figcaption></figure>
+<ul>
+<li>Drevo: <i>povezava → shema → vrsta objekta → objekt → stolpci</i>. Vrsta baze je vidna tudi, ko povezava ni vzpostavljena (ikona in siva oznaka; zelena, ko je povezana).</li>
+<li>Dvoklik na povezavo jo poveže in odpre; na objekt odpre njegov urejevalnik (tabela: podatki, struktura, DDL).</li>
+<li>Ob vsaki skupini (Tables, Views, Procedures …) je število objektov, prešteto v ozadju. <b>Filter objects…</b> filtrira po imenu in pokaže npr. <b>3</b> / 4.</li>
+<li><b>system objects</b> pokaže sistemske tabele in sheme (Firebird <code>RDB$</code> / <code>MON$</code>, PostgreSQL <code>pg_catalog</code> …) – samo za branje.</li>
+<li>Kontekstni meni (desni klik): odpri, uredi definicijo, generiraj SELECT / INSERT / UPDATE / DELETE / DDL, nov objekt, izbriši, osveži. Povezava na datoteko ali mapo (SQLite, Access, dBase, CSV, zvezek) ima še <b>Open the folder</b> / <b>Show the file in its folder</b>.</li>
+</ul>
+
+<h2 id="okolje">Delovno okolje in zavihki</h2>
+<ul>
+<li>Odprte povezave in zavihki (besedilo SQL in načrt, filtri tabel, neshranjena koda objektov) se med delom shranjujejo in ob naslednjem zagonu obnovijo. <b>File ▸ Save workspace (as…)</b> hrani poimenovana okolja.</li>
+<li>Zavihke lahko povlečeš na drugo mesto; <b>‹ ›</b> jih pomikata, <b>▾</b> našteje vse. <b>Window</b> našteje odprta okna.</li>
+<li><b>Open in a new window</b> (kontekstni meni zavihka ali <b>Window ▸ Open this tab in a new window</b>) premakne zavihek v lastno okno – v brskalniku v nov zavihek brskalnika, v oknu programa (<code>datakrator.window</code>) v novo okno programa, npr. za drugi zaslon. Pokaže le ta zavihek (<b>Window ▸ Show the navigator</b> pokaže še navigator), zavihek gre s svojim SQL, načrtom, filtri ali kodo, Firebird trace, ki teče, pa se tam nadaljuje. Zapiranje zadnjega zavihka zapre okno. Tako okno ne spreminja shranjenega delovnega okolja. Prenese se celotno stanje: orodje na istem koraku z vsemi izbirami (tudi med izvajanjem – uvoz ali data pump teče naprej v novem oknu, napredek in poročilo prideta tja), poizvedba z rezultati (doslej naložene vrstice, sporočila; <b>Load all</b> tam prebere preostanek iz istega kurzorja strežnika) in s tem, kako jih kažejo mreže (razvrščanje, filtri, iskanje, izračunani stolpci, širine, skriti stolpci), tabela z naloženimi vrsticami, pogledom in <b>nepotrjenimi spremembami</b> (potrdiš jih tam), trace, ki teče ali je ustavljen, z dogodki. Ostane le tabela, ki ji spreminjaš strukturo ali ima podrejena (detail) tabela nepotrjene spremembe. V novem oknu ga <b>⇤</b> na zavihku (en klik), kontekstni meni zavihka ali <b>Window ▸ Return this tab to the main window</b> vrne v prvo okno, spet z vsem stanjem.</li>
+<li><b>Izvleci zavihek</b>: povleci zavihek iz vrstice zavihkov navzdol na stran (ali iz okna) – <i>Release to open in a new window</i> – in ga spusti: odpre se v novem oknu, kot s kontekstnim menijem.<figure><img src="../img/tab-tear-out.jpg" alt="Zavihek, izvlečen iz vrstice"><figcaption>Povlečen iz vrstice zavihkov: ko ga spustiš, se odpre v novem oknu.</figcaption></figure></li>
+<li><b>Ponovno odprta ob naslednjem zagonu</b>: okna posameznih zavihkov, ki so odprta, ko zapreš program (njegovo glavno okno), se ob naslednjem zagonu spet odprejo, z zavihki (če je v nastavitvah vključeno <i>Restore the workspace when the program starts</i>). Okno, ki si ga prej zaprl posebej, se ne. Brskalnik ne pusti strani, da sama odpre okna: takrat je spodaj vrstica z gumbom za vsako okno. Osvežitev takega okna (F5) ohrani njegove zavihke.</li>
+<li><b>Nazaj na svoje mesto</b>: zavihek, ki se vrne v glavno okno, se postavi na mesto, ki ga je imel v vrstici zavihkov.</li>
+<li><b>Povleci ga nazaj</b>: v oknu posameznega zavihka povleci zavihek v vrstico zavihkov glavnega okna – črta pokaže, kam pride; ko ga spustiš, je tam (z vsem stanjem), drugo okno se zapre.</li>
+<li><b>Tabela s podrejeno (detail) tabelo</b> se premakne skupaj z njo – povezano z isto vrstico nadrejene tabele, z vrsticami in nepotrjenimi spremembami.</li>
+<li><b>Window ▸ Other windows</b> našteje okna posameznih zavihkov, ki so odprta (v njih tudi <i>The main window</i>); klik prinese to okno v ospredje. V oknu programa se okna ob naslednjem zagonu odprejo tudi <b>tam, kjer so bila, in enako velika</b> (če je tisti zaslon še priključen).<figure><img src="../img/window-other-windows.jpg" alt="Meni Window z drugimi okni"><figcaption>Window ▸ Other windows: klik prinese okno v ospredje.</figcaption></figure></li>
+<li><b>V okno, ki je že odprto</b>: kontekstni meni zavihka ▸ <b>Move to the window: …</b>, ali zavihek izvleci iz vrstice – pokaže se seznam odprtih oken – in ga spusti na eno od njih (<i>Release to move it to …</i>).<figure><img src="../img/tab-drop-on-window.jpg" alt="Zavihek, spuščen na odprto okno"><figcaption>Izvlečen iz vrstice in spuščen na odprto okno.</figcaption></figure></li>
+<li><b>Window ▸ Merge all windows into this one</b> (v glavnem oknu): vsako okno posameznih zavihkov vrne svoje zavihke, vsakega na svoje mesto, in se zapre.</li>
+<li>Naslov takega okna (tudi v opravilni vrstici) je zavihek in njegova povezava, npr. <i>Query 1 – Demo SQLite – Datakrator</i>.</li>
+<li><kbd>Ctrl+Alt+N</kbd> odpre novo poizvedbo aktivne povezave – v navigatorju povezave, izbrane tam.</li>
+</ul>

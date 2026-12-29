@@ -1,0 +1,69 @@
+<h1>Files as databases: Excel and CSV</h1>
+<p class="lead">A workbook (Excel <code>.xlsx</code> / <code>.xls</code>, LibreOffice Calc <code>.ods</code>) and a folder of CSV / TSV files can be connections: the sheets and files are tables, and the whole SQL of SQLite works on them – also together with real databases in a cross-database query. By default they are only read; with <b>Allow changes</b> the changes are written back to the files.</p>
+
+<h2 id="excel">A workbook</h2>
+<figure><img src="../img/files-excel.jpg" alt="Workbook"><figcaption>The type Workbook in the connection dialog.</figcaption></figure>
+<ol class="steps">
+<li><b>New connection</b>, the type <b>Workbook (.xlsx, .ods, .xls)</b>, choose the file: <code>.xlsx</code>, <code>.xlsm</code>, <code>.ods</code> or <code>.xls</code>.</li>
+<li><b>Names of the columns</b>: <i>auto</i> (default), <i>first row</i> or <i>none</i> (the columns are then <code>COL1</code>, <code>COL2</code> …).</li>
+<li><b>Save and connect.</b></li>
+</ol>
+<p>What becomes a table:</p>
+<ul>
+<li>Every <b>table of the workbook</b> (Excel: Insert ▸ Table; Calc: Data ▸ Define Range) with its name and its range, exactly as it is.</li>
+<li>Every other sheet that has data, by the name of the sheet. With <i>auto</i> the area of data is found: a title above the data and empty rows and columns around it are skipped, the first row of names is the header (e.g. a table that starts in <code>B4</code> under a title in <code>B2</code>). The DDL of the table shows where it was found (<code>Poročilo!B4</code>).</li>
+<li>Values are those that Excel / Calc computed and saved (formulas are not computed again). Types are found from the values: INTEGER, REAL, DATE, DATETIME, BOOLEAN or TEXT.</li>
+</ul>
+<pre><code>SELECT c.Naziv, SUM(p."Količina") AS kol
+FROM Cenik c
+JOIN "Poročilo" p ON p."Šifra" = c."Šifra"
+GROUP BY 1 ORDER BY 1</code></pre>
+<p><code>.xlsx</code> and <code>.ods</code> are read by the program itself; <code>.xls</code> (Excel 97–2003) needs the Python package <code>xlrd</code> (<code>pip install xlrd</code>).</p>
+
+<h2 id="big">Big workbooks</h2>
+<p>The program reads <code>.xlsx</code> with its own streaming reader – a workbook of 200,000 rows × 8 columns in about 6 seconds (with openpyxl it took about 25). A workbook with more than 20,000 rows is kept after the first reading as a SQLite file in <code>~/.datakrator/cache</code>: the next connection to the same, unchanged file is immediate (the 20 newest are kept; a changed file is read again).</p>
+
+<h2 id="csv">A folder of CSV / TSV files</h2>
+<ol class="steps">
+<li><b>New connection</b>, the type <b>CSV / TSV folder</b>, choose the folder.</li>
+<li>Every <code>.csv</code>, <code>.tsv</code>, <code>.txt</code> and <code>.tab</code> file is a table by the name of the file.</li>
+<li><b>Delimiter</b>: <i>auto</i> finds it from the file (<code>.tsv</code> = tab), or <code>,</code> <code>;</code> tab <code>|</code>.</li>
+<li><b>Encoding</b>: <i>auto</i> = UTF-8 when the file is valid UTF-8 (also with a BOM), else Windows-1250; or a chosen one.</li>
+<li><b>First row</b>: <i>auto</i> decides whether it has the names of the columns; or chosen.</li>
+</ol>
+<p>Types are found from the values, also numbers with a decimal comma (<code>1,50</code>) and dates as <code>3.1.2026</code> (shown as <code>2026-01-03</code>).</p>
+
+<h2 id="write">Allow changes: writing to the files</h2>
+<p>With <b>Allow changes</b> on (in the connection, section Options) <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, editing in the grid (written on <b>✔ Commit</b>) and <code>CREATE TABLE</code> / <code>CREATE TABLE … AS SELECT</code> are written back:</p>
+<ul>
+<li><b>CSV</b>: the file is written again in its own form – the same delimiter, encoding, header, line ends, and values in the form they were read (<code>1,50</code> stays with a comma, <code>3.1.2026</code> stays a European date).</li>
+<li><b>Excel (.xlsx, .xlsm)</b>: the cells of the table get the new values (formats of dates are kept), a table of the workbook grows or shrinks with its rows, other sheets, formulas beside the data and macros stay.</li>
+<li><b>LibreOffice Calc (.ods)</b>: only the content of the sheets is written (the part <code>content.xml</code> of the file) – styles, charts, pictures and the other sheets stay exactly as they were; a named range (Data ▸ Define Range) grows with its rows, new cells get the style of the first data row.</li>
+<li>A new table is a new file <code>name.csv</code> (the delimiter most files of the folder use, UTF-8) or a new sheet.</li>
+<li><b>Not while another program has it</b>: when a file was changed by another program after it was read (e.g. saved in Excel while your changes waited for Commit), or is open in Excel / LibreOffice now (their lock file <code>~$name</code> / <code>.~lock.name#</code> is there), the change is not written – that program would overwrite it when it saves. The files are read again and the message says which file is open where; the version of the connection says it too.</li>
+<li><b>Before the first change</b> of a file a copy <code>file.bak</code> is made. The file is written to a temporary file first and then renamed, so it is never half written.</li>
+<li>Not written (with an explanation): a sheet whose data cells have formulas (they would become values), an Excel workbook with charts, pictures, pivot tables, slicers or links to other workbooks (openpyxl would drop them), <code>.xls</code> files. <code>DROP TABLE</code> and <code>ALTER TABLE</code> are refused – files are never deleted.</li>
+</ul>
+<figure><img src="../img/files-lock-bar.jpg" alt="Warning: the file is open in another program"><figcaption>The warning above the grid, before any edit.</figcaption></figure>
+<p><b>Warned before editing:</b> when a table of such a file is opened, and every few seconds while its tab is shown, the program checks the file. If it is open in Excel / LibreOffice (with the name of the user from the lock file), a bar above the grid says so before you edit anything; once it is closed there, the bar goes away by itself within a few seconds, with a short notice that the changes can be written now (or <b>Check again</b>). The same holds for the bars of the import, the data pump and the export to a workbook. If the file was changed by another program since it was read, the bar offers <b>Reload</b>.</p>
+<p><b>In the SQL editor</b> a statement that changes data (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>CREATE</code> …) is checked the same way before it runs: when a file of a table it names is open in another program, a question says so – <b>Run anyway</b> or <b>Cancel</b>. A <code>SELECT</code> is not checked.</p>
+<div class="note">With the option off (the default) everything that would change a file is refused; <code>SELECT</code>, views and temporary tables can always be used.</div>
+
+<h2 id="working">Working with them</h2>
+<ul>
+<li>The navigator, the grid with its filters and formulas, the design view, export and <b>Copy as</b> work as with any connection.</li>
+<li>The navigator shows <b>✎</b> next to the kind of a file connection when changes are allowed. Its context menu has <b>Open the folder</b> (a CSV folder) or <b>Show the file in its folder</b> and <b>Open the workbook (Excel / Calc)</b>.</li>
+<li>Views made here live only while the connection is open.</li>
+<li>A file changed by another program is read again before the next statement (the views stay).</li>
+<li>A sheet or a file that cannot be read is skipped; the version of the connection says how many tables were found.</li>
+<li>To copy the data into a real database use <a href="import.html">Tools ▸ Import from a file</a>.</li>
+</ul>
+
+<h2 id="cross">With other databases</h2>
+<figure><img src="../img/files-cross.jpg" alt="CSV, Excel and SQLite"><figcaption>A CSV file, an Excel sheet and a SQLite table in one query.</figcaption></figure>
+<p>In a <a href="cross-database.html">cross-database connection</a> a workbook (alias <code>xl</code>) and a CSV folder (alias <code>csv</code>) are members like any database; the design view shows their exact number of rows.</p>
+<pre><code>SELECT c.Naziv, k.naziv AS kupec, p."Količina" AS kol
+FROM csv.prodaja p
+JOIN xl.Cenik c ON c."Šifra" = p."Šifra"
+JOIN sq.kupci k ON k.id = p.Kupec</code></pre>
+<p>Rows of such a query can be written into a real database with <b>Into table…</b> – and, with Allow changes on, into a new CSV file or sheet: <code>CREATE TABLE csv.povzetek AS SELECT …</code>.</p>

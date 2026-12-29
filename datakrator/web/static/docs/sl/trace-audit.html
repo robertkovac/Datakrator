@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebird trace &amp;amp; audit – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · Navodila</a>
+<nav><a href="index.html">Pregled</a><a href="desktop.html">Samostojen program</a><a href="connections.html">Povezave</a><a href="sql-editor.html">SQL urejevalnik</a><a href="design-view.html">Grafični načrt</a><a href="grid.html">Mreža in izvoz</a><a href="structure.html">Struktura</a><a href="tools.html">Orodja</a><a href="files.html">Datoteke kot baze</a><a href="import.html">Uvoz</a><a href="trace-audit.html" class=on>Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Poizvedbe čez več baz</a></nav>
+<a class="lang" href="../en/trace-audit.html" hreflang="en">English</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>Na tej strani</b><a href="#trace-ali-audit">Trace ali audit?</a><a href="#povezave">Katere povezave</a><a href="#dogodki">Dogodki in filtri</a><a href="#live">Live trace</a><a href="#statistika">Statistika stavkov</a><a href="#trend">Trend in počasnejši stavki</a><a href="#izhodisca">Izhodišča</a><a href="#okno">V lastnem oknu</a><a href="#primerjava-shranjenih">Primerjava dveh shranjenih sej</a><a href="#shranjevanje">Shranjevanje</a><a href="#odpri">Odpiranje shranjene seje</a><a href="#primerjava">Primerjava dveh obdobij</a><a href="#audit">Audit</a><a href="#verzije">Firebird 4 in 5</a><a href="#tezave">Ko kaj ne deluje</a></aside>
+<main>
+<h1>Firebird trace &amp; audit</h1>
+<p class="lead">Spremljajte, kaj se dogaja v bazi Firebird, medtem ko se dogaja – stavke s parametri in časi, povezave, transakcije, procedure in napake – ter audit log, ki ga piše strežnik sam.</p>
+
+<p><b>Tools ▸ Firebird trace &amp; audit</b> (<kbd>Ctrl+Alt+Shift+T</kbd>). Koraki: <b>Database → Connections → Events → Live trace → Audit</b>. Deluje s Firebirdom 3, 4 in 5.</p>
+
+<h2 id="trace-ali-audit">Trace ali audit?</h2>
+<table>
+<tr><th></th><th>Live trace</th><th>Audit</th></tr>
+<tr><td>Kaj</td><td>Trace seja strežnika; dogodki prihajajo v program, dokler teče</td><td>Strežnik piše dogodke v log datoteko od zagona naprej, tudi ko program ne teče</td></tr>
+<tr><td>Ponovni zagon strežnika</td><td>Ni potreben</td><td>Potreben po vklopu ali izklopu</td></tr>
+<tr><td>Datoteke na strežniku</td><td>Nobene</td><td>Konfiguracijska datoteka in log</td></tr>
+<tr><td>Pravice</td><td>SYSDBA, lastnik baze ali <code>TRACE_ANY_ATTACHMENT</code> za vse povezave; drugi uporabniki vidijo svoje</td><td>Pisanje v konfiguracijo strežnika (administrator / root); strežnik na tem računalniku</td></tr>
+</table>
+
+<h2 id="povezave">Katere povezave</h2>
+<ul>
+<li><b>All connections of the database</b> – vsi uporabniki in programi.</li>
+<li><b>One connection</b> – izbrana s seznama trenutno odprtih povezav (uporabnik, vloga, program in njegov PID, naslov, čas priklopa, število stavkov, ki tečejo). Klik na vrstico jo izbere.</li>
+<li><b>Only this program</b> – povezava Datakratorja, npr. da vidite, kaj pošiljajo njegovi editorji in orodja.</li>
+</ul>
+
+<h2 id="dogodki">Dogodki in filtri</h2>
+<p>Izberete, kaj strežnik sporoča: stavke (s parametri, časom, vrsticami in branji), prepare, priklope / odklope, transakcije, procedure, funkcije, triggerje, napake, opozorila, sweep in kontekstne spremenljivke; ter podrobnosti: vrednosti parametrov, plan, branja po tabelah. Manj pomeni manjšo obremenitev zasedenega strežnika.</p>
+<p>Filtri, ki jih uporabi že strežnik: <b>Only SQL that contains</b>, <b>Not SQL that contains</b> (navadno besedilo ali vzorec <code>SIMILAR TO</code> z <code>%</code>, <code>_</code>, <code>|</code>) in <b>Only statements that take at least … ms</b>.</p>
+
+<h2 id="live">Live trace</h2>
+<figure><img src="../img/trace-live.jpg" alt="Live trace"><figcaption>Dogodki, ko prihajajo, desno podrobnosti izbranega stavka.</figcaption></figure>
+<ul>
+<li>Tabela: čas, dogodek, povezava, uporabnik, program, ms, vrstice in SQL. Napake so rdeče, povezave zelene.</li>
+<li>Filtri seznama: vrsta dogodka, besedilo (SQL, objekt, napaka), uporabnik, program in <i>ms or more</i>.</li>
+<li><b>Pause</b> zadrži seznam (dogodki še prihajajo), <b>Clear</b> ga izprazni.</li>
+<li>Klik na dogodek: SQL, parametri, plan, transakcija in besedilo, ki ga je poslal strežnik. <b>Open in SQL editor</b> odpre SQL s parametri v komentarju.</li>
+<li><b>Stop</b> / <b>Start again</b>. Seja na strežniku se ustavi tudi, ko zapustite korak, zaprete zavihek, ali minuto po zaprtju strani. Med tracom zavihek kaže indikator delovanja.</li>
+</ul>
+
+<h2 id="statistika">Statistika stavkov</h2>
+<figure><img src="../img/trace-stats.jpg" alt="Statistika"><figcaption>Stavki, združeni po besedilu brez vrednosti.</figcaption></figure>
+<p><b>Σ Statistics</b> združi stavke po besedilu brez vrednosti (števila in nizi postanejo <code>?</code>, seznam <code>IN</code> poljubne dolžine je ena skupina): število izvedb, skupni, povprečni in najdaljši čas, vrstice, branja in napake. Klik na glavo stolpca razvrsti, klik na vrstico pokaže izvedbe tega stavka v seznamu, najdaljšo v podrobnostih (<b>✕</b> ob filtru spet pokaže vse). Statistika upošteva filtre seznama.</p>
+
+<h2 id="trend">Trend in počasnejši stavki</h2>
+<figure><img src="../img/trace-trend.jpg" alt="Trend"><figcaption>Stavek, ki je postal počasnejši: ⚠ v statistiki, njegove izvedbe v grafu.</figcaption></figure>
+<ul>
+<li>Stolpec <b>Trend</b> v statistiki je majhna črta časov izvedb vsakega stavka, od prve do zadnje.</li>
+<li><b>⚠ slower by … %</b> (v vrstici, privzeto 50): stavek, katerega zadnjih 5 izvedb traja v povprečju za več kot toliko dlje od prvih 5 (in vsaj 5 ms več), je označen z ⚠ in oranžno vrstico; <b>Σ Statistics ⚠ n</b> pove, koliko jih je. V živem traceu se ob tem pokaže sporočilo.</li>
+<li>Med primerjavo s shranjeno sejo (<b>Compare with…</b>) je ta seja izhodišče: zadnjih 5 izvedb stavka (vsaj 3) proti njegovemu povprečju v tej datoteki – npr. danes proti včeraj ali po spremembi proti pred njo. Graf tedaj črtkano pokaže to povprečje. ✕ primerjave vrne izhodišče na prve izvedbe.</li>
+<li>Klik na stavek pokaže njegove izvedbe v seznamu, nad seznamom pa <b>graf njihovih časov</b> – vsaka izvedba je točka (nad njo: čas in ms), povprečje prvih izvedb je črtkano.</li>
+</ul>
+
+<h2 id="izhodisca">Izhodišča</h2>
+<p><b>Baselines ▾</b> shrani seznam (z njegovim filtrom) pod imenom – npr. <i>pred nadgradnjo</i> – kot datoteko programa (<code>~/.datakrator/trace-baselines</code>). Kasneje en klik na ime primerja seznam z njim, kot <b>Compare with…</b> z datoteko, in je izhodišče opozoril o počasnejših stavkih. Isti meni izhodišča tudi briše.</p>
+
+<h2 id="okno">V lastnem oknu</h2>
+<figure><img src="../img/trace-window.jpg" alt="Trace v lastnem oknu"><figcaption>Trace, ki teče, v lastnem zavihku, brez navigatorja.</figcaption></figure>
+<p>Kontekstni meni zavihka ▸ <b>Open in a new window</b> premakne trace, ki teče, v lastno okno (nov zavihek brskalnika ali novo okno programa) – npr. na drugi zaslon, medtem ko delaš v SQL urejevalniku. Trace teče naprej: dosedanji dogodki so tam, novi prihajajo tja; prvo okno ga spusti, ne da bi ga ustavilo. <b>■ Stop</b> ali zaprtje tega okna konča sejo na strežniku. Premakne se lahko tudi ustavljen trace, z dogodki in seznami; <b>Return to the main window</b> ga vrne.</p>
+
+<h2 id="primerjava-shranjenih">Primerjava dveh shranjenih sej</h2>
+<figure><img src="../img/trace-compare-saved.jpg" alt="Primerjava dveh shranjenih sej"><figcaption>Dve izhodišči drugo ob drugem – brez traca, ki bi tekel.</figcaption></figure>
+<p><b>⇄ Compare saved sessions…</b> na prvem koraku orodja (ali <b>Baselines ▾ ▸ Compare two saved sessions…</b>) primerja dve shranjeni izhodišči – ali izhodišče in datoteko <code>.log</code> traca – brez traca in brez povezave s strežnikom, npr. <i>pred nadgradnjo</i> z <i>po nadgradnji</i>. Po stavkih: izvedbe ter povprečni in skupni ms obeh, sprememba v odstotkih; povzetek prešteje počasnejše in hitrejše stavke. Klik na glavo razvrsti; <b>Save CSV…</b> shrani tabelo.</p>
+
+<h2 id="shranjevanje">Shranjevanje</h2>
+<p><b>Save…</b> shrani dogodke seznama (s filtrom): <code>.log</code> = besedilo strežnika (lahko ga spet odpreš), <code>.csv</code> = tabela (čas, dogodek, povezava, uporabnik, program, ms, vrstice, branja, SQL, parametri, plan, napaka). Ko je prikazana statistika, dobi datoteka <code>.csv</code> statistiko (ali primerjavo), datoteka <code>.log</code> pa dogodke. CSV ima med stolpci <code>;</code> in se odpre neposredno v Excelu.</p>
+
+<h2 id="odpri">Odpiranje shranjene seje</h2>
+<p><b>Open…</b> prebere shranjen <code>.log</code> – tega programa, besedilo seje <code>fbtracemgr</code> ali audit log strežnika (do 100.000 dogodkov iz datoteke do 512 MB). Seznam nato kaže dogodke datoteke, z enakimi filtri, podrobnostmi in statistiko; to pove značka <b>📄 ime datoteke</b> nad seznamom, njen <b>✕</b> pa vrne žive dogodke (medtem so še prihajali).</p>
+
+<h2 id="primerjava">Primerjava dveh obdobij</h2>
+<figure><img src="../img/trace-compare.jpg" alt="Primerjava"><figcaption>Stavki shranjenega loga ob stavkih seznama.</figcaption></figure>
+<p>Pri vključeni <b>Σ Statistics</b> gumb <b>Compare with…</b> vzame shranjen log (npr. včerajšnjega ali izpred spremembe indeksa) in postavi njegovo statistiko ob statistiko seznama: za vsak stavek število izvedb in povprečni čas v datoteki in v seznamu, sprememba povprečja in skupni čas. Sprememba za več kot +10 % je rdeča (počasneje), za več kot −10 % zelena (hitreje); stavki, ki so le v enem od obeh, imajo drugo stran prazno. Klik na glavo razvrsti, <b>Save…</b> shrani primerjavo kot CSV, <b>✕</b> na znački primerjavo konča.</p>
+
+<h2 id="audit">Audit</h2>
+<figure><img src="../img/trace-audit.jpg" alt="Audit"><figcaption>Vključen audit in log, ko raste.</figcaption></figure>
+<ol class="steps">
+<li>Korak pokaže, kje je <code>firebird.conf</code>, ali je nastavljen <code>AuditTraceConfigFile</code>, katera konfiguracija velja in katere log datoteke se pišejo.</li>
+<li><b>Switch on for this database</b> zapiše <code>dbw_audit.conf</code> poleg <code>firebird.conf</code> (dogodki iz koraka Events, izbrana log datoteka, nova datoteka vsakih 50 MB) in nastavi <code>AuditTraceConfigFile</code>. Prej naredi kopijo <code>firebird.conf.dbw-backup</code>.</li>
+<li><b>Znova zaženite strežnik Firebird</b> (Windows: storitev »Firebird Server« v Services; Linux: npr. <code>sudo systemctl restart firebird</code>).</li>
+<li>Log se prikazuje, ko ga strežnik piše – z enakim seznamom, filtri in statistiko kot live trace.</li>
+<li><b>Switch off</b> vrstico zakomentira; velja po naslednjem ponovnem zagonu.</li>
+</ol>
+<div class="note"><b>Brez pravic</b> za pisanje konfiguracije (ali za strežnik na drugem računalniku) program pokaže konfiguracijo za kopiranje (<b>Copy</b>) – administrator jo doda ročno.</div>
+
+<h2 id="verzije">Firebird 4 in 5</h2>
+<ul>
+<li>Trace in audit delujeta enako kot s Firebirdom 3.</li>
+<li>Trace Firebirda 4 in 5 ne izpiše vrednosti parametrov tipov <code>TIMESTAMP / TIME WITH TIME ZONE</code> (<code>&lt;unknown&gt;</code>).</li>
+<li>S klientsko knjižnico Firebirda 3 program strežnik prosi, naj <code>INT128</code>, <code>DECFLOAT</code> in časovne pasove pošilja kot starejše tipe (zapisano pri verziji povezave).</li>
+</ul>
+
+<h2 id="tezave">Ko kaj ne deluje</h2>
+<ul>
+<li><i>The trace could not be started</i> – uporabnik morda nima pravic ali strežnik ne dovoli trace sej (<code>MaxUserTraceLogSize</code>).</li>
+<li><i>Audit log se po ponovnem zagonu ne piše</i> – ustavite strežnik, pobrišite datoteke <code>fb*_trace*</code> v začasni mapi Firebirda (Linux <code>/tmp/firebird</code>) in ga znova zaženite.</li>
+</ul>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Datakrator – the presentation page and the user guide on GitHub Pages (https://<owner>.github.io/<repository>/):
+#   site/                          → /            (tools/site/build_site.py: index.html in English, sl/ in Slovenian)
+#   datakrator/web/static/brand   → /brand       (the logo, the icon, the animated start screen)
+#   datakrator/web/static/docs    → /docs        (the user guide, sl / en – the same pages as F1 in the program)
+# Turn it on once: Settings ▸ Pages ▸ Source: GitHub Actions. Runs on each push to main that changes them, and by hand.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "datakrator/web/static/brand/**", "datakrator/web/static/docs/**", "datakrator/web/static/favicon.svg", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the page together
+        run: |
+          mkdir -p _site
+          cp -r site/. _site/
+          cp -r datakrator/web/static/brand _site/brand
+          cp datakrator/web/static/favicon.svg _site/favicon.svg
+          cp -r datakrator/web/static/docs _site/docs
+          # the links to the releases: this repository
+          grep -rl '{{REPO}}' _site --include=*.html | xargs -r sed -i "s#{{REPO}}#${GITHUB_REPOSITORY}#g"
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

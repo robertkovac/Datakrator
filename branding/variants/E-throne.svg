@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A35B0"/><stop offset="1" stop-color="#1F1458"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F1EEFF"/><stop offset="1" stop-color="#CFC6F5"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.55" stop-color="#F4B940"/><stop offset="1" stop-color="#D98E1F"/></linearGradient>
+    <linearGradient id="goldh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D98E1F"/><stop offset="0.45" stop-color="#FFE08A"/><stop offset="1" stop-color="#D98E1F"/></linearGradient>
+    <radialGradient id="sphere" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EEEAFF"/><stop offset="1" stop-color="#BDB2F0"/></radialGradient>
+    <radialGradient id="goldr" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.6" stop-color="#F4B940"/><stop offset="1" stop-color="#D98E1F"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <path d="M300 640 L300 300 L390 360 L512 200 L634 360 L724 300 L724 640 Z" fill="url(#gold)" stroke="#B8730F" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M360 620 L360 400 L420 430 L512 320 L604 430 L664 400 L664 620 Z" fill="#4A35B0" stroke="#B8730F" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="300" cy="292" r="26" fill="#FFE08A" stroke="#B8730F" stroke-width="8"/><circle cx="512" cy="190" r="30" fill="#FFE08A" stroke="#B8730F" stroke-width="9"/><circle cx="724" cy="292" r="26" fill="#FFE08A" stroke="#B8730F" stroke-width="8"/>
+  <rect x="232" y="560" width="64" height="250" rx="22" fill="url(#goldh)" stroke="#B8730F" stroke-width="10"/>
+  <rect x="728" y="560" width="64" height="250" rx="22" fill="url(#goldh)" stroke="#B8730F" stroke-width="10"/>
+  <circle cx="264" cy="556" r="30" fill="#FFE08A" stroke="#B8730F" stroke-width="9"/><circle cx="760" cy="556" r="30" fill="#FFE08A" stroke="#B8730F" stroke-width="9"/>
+  <clipPath id="c1"><path d="M262 640 V810 A250 64 0 0 0 762 810 V640 Z"/></clipPath><g clip-path="url(#c1)"><path d="M262 640 V810 A250 64 0 0 0 762 810 V640 Z" fill="url(#body)"/><path d="M262 725.0 A250 64 0 0 0 762 725.0" fill="none" stroke="#2E2178" stroke-width="21.2"/></g><ellipse cx="512" cy="640" rx="250" ry="64" fill="#E6E0FF"/>
+  <rect x="300" y="866" width="56" height="50" rx="12" fill="url(#gold)" stroke="#B8730F" stroke-width="8"/>
+  <rect x="668" y="866" width="56" height="50" rx="12" fill="url(#gold)" stroke="#B8730F" stroke-width="8"/>
+</svg>

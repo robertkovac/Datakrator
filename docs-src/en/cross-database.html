@@ -1,0 +1,71 @@
+<h1>Cross-database queries</h1>
+<p class="lead">One SQL query over tables of several connections – also of different database types, e.g. Firebird, PostgreSQL, MariaDB and SQLite together.</p>
+
+<h2 id="connection">The connection</h2>
+<figure><img src="../img/xdb-connection.jpg" alt="Cross-database connection"><figcaption>Four databases with their aliases.</figcaption></figure>
+<ol class="steps">
+<li><b>File ▸ New connection</b> (<kbd>Ctrl+Alt+Shift+N</kbd>), the type <b>Cross-database</b>.</li>
+<li>Add the connections and give each a short name (alias). It is suggested by the type: <code>fb</code>, <code>pg</code>, <code>my</code>, <code>sq</code> …</li>
+<li><b>Save and connect.</b> The connections of the group are opened too (the same connections as in Datakrator).</li>
+</ol>
+<p>The navigator shows every database as a schema (<code>fb – Accounting (Firebird)</code>). The connection needs the Python package <code>apsw</code> (<code>pip install apsw</code>).</p>
+
+<h2 id="sql">Writing SQL</h2>
+<p>A table is <code>alias.TABLE</code>; a table of another schema of the database <code>alias.schema.table</code>:</p>
+<pre><code>SELECT a.NAZIV, s.ime, SUM(p.kolicina) AS kol
+FROM fb.ARTIKLI a
+JOIN pg.prodaja p ON p.artikel_id = a.ID
+JOIN my.skupine s ON s.id = a.SKUPINA
+WHERE a.SKUPINA = 2 AND p.datum &gt;= '2026-06-01'
+GROUP BY a.NAZIV, s.ime
+ORDER BY 3 DESC</code></pre>
+<p>The query runs in SQLite, so its dialect is SQLite's (most of ordinary SQL works; the functions of a particular database do not). The grid, export and <b>Copy as</b> work as with any connection.</p>
+
+<h2 id="how">What each database does</h2>
+<p>Every table is a SQLite <i>virtual table</i>. SQLite gives it the conditions it can use and the columns it needs, and that is sent to the database as SQL in its own dialect – so the database returns only the rows that match. The joins, the conditions over several databases, grouping and sorting are done by SQLite.</p>
+<table>
+<tr><th>Sent to the database</th><th>Note</th></tr>
+<tr><td><code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>IS [NOT] NULL</code>, <code>BETWEEN</code></td><td>With constants or the values of a join</td></tr>
+<tr><td><code>IN (…)</code></td><td>All values in one statement (in parts of 500)</td></tr>
+<tr><td><code>LIKE</code> on text columns</td><td>As a case-insensitive condition (<code>ILIKE</code> / <code>LOWER(…) LIKE LOWER(…)</code>); SQLite checks it again</td></tr>
+<tr><td><code>ORDER BY</code> of numbers and dates, <code>LIMIT</code> / <code>OFFSET</code></td><td>When the whole condition was sent exactly; strings are sorted by SQLite (the collations differ)</td></tr>
+</table>
+<p>A join by key would read the other table row by row (<code>WHERE id = ?</code>). Instead, the program first goes through the statement and collects the keys of such joins, then reads them together – <code>WHERE id IN (…)</code>, 500 keys in one statement (<b>Messages</b>: <i>the keys of the joins read together: N</i>). Joins over several levels are collected in up to four passes. When a table is still read by key more than 40 times in one statement and has at most 200,000 rows, it is read once whole and the rest comes from memory. The same read in one statement is not sent again.</p>
+<p><b>Messages</b> lists, for every statement, what was sent to each database (calls, rows, time); <b>Plan</b> shows the plan of SQLite.</p>
+<figure><img src="../img/xdb-query.jpg" alt="Cross-database query"><figcaption>A query over four databases.</figcaption></figure>
+
+<h2 id="design">Design view</h2>
+<figure><img src="../img/xdb-design.jpg" alt="Design view"><figcaption>Tables of three databases, what each database filters.</figcaption></figure>
+<ul>
+<li>The list of tables has a choice of the database (or all databases); every table has the colour and the alias of its database.</li>
+<li>Draw joins by dragging a column onto a column – also between databases. Joins by foreign keys are made automatically only within one database.</li>
+<li><b>Suggested joins</b> (dashed, with <b>+</b>): between tables of different databases by the names and kinds of the columns (<code>kupec_id</code> ↔ <code>kupci.id</code>, <code>SKUPINA</code> ↔ <code>skupine.id</code>). A click makes the join, a right click dismisses the suggestion.</li>
+<li>A join of columns of different kinds (e.g. <code>char</code> and <code>integer</code>) shows a warning.</li>
+<li>Under the header of every table: how many conditions the database filters itself (<b>⇣ 1 in the database</b>), how many SQLite checks, whether the table is read by key, the estimated number of rows (statistics of the database) and a warning when a big table would be read whole.</li>
+<li>The SQL has the aliases of the databases; SQL changed by hand is read back (also <code>alias.schema.table</code>).</li>
+</ul>
+
+<h2 id="into">Rows of a query into a table</h2>
+<p>A cross-database connection reads – with two statements that write the result of a query into one of the databases:</p>
+<pre><code>CREATE TABLE pg.zbirnik AS SELECT …      -- a new table
+INSERT INTO my.arhiv (id, naziv) SELECT … -- rows added to an existing table</code></pre>
+<p><b>Into table…</b> in the SQL editor does it with a dialog: the database, a new or an existing table, and the statement that will run. The types of a new table are those of the source columns (converted to the target database), else guessed from the values. The rows are read first and then written in one transaction; an error while writing rolls the rows back (a new table stays, empty). With autocommit off in the target connection, commit there.</p>
+
+<h2 id="files">Excel and CSV files</h2>
+<p>An Excel workbook and a folder of CSV / TSV files are connections too (<a href="files.html">Files as databases</a>), so they can be members: <code>xl.Cenik</code> is the sheet <i>Cenik</i>, <code>csv.prodaja</code> the file <i>prodaja.csv</i>. The aliases suggested are <code>xl</code> and <code>csv</code>.</p>
+<pre><code>SELECT c.Naziv, k.naziv AS kupec, p."Količina"
+FROM csv.prodaja p
+JOIN xl.Cenik c ON c."Šifra" = p."Šifra"
+JOIN fb.KUPCI k ON k.ID = p.Kupec</code></pre>
+
+<p>With <b>Allow changes</b> on in the file connection, <code>CREATE TABLE csv.name AS SELECT …</code> writes a new CSV file (or sheet) and <code>INSERT INTO csv.file SELECT …</code> adds rows to a file. The design view shows the exact number of rows of file tables.</p>
+
+<h2 id="desktop">In the desktop program</h2>
+<p>The desktop (Qt) program has the same connection: <b>New connection</b>, the type <b>Cross-database</b>, then the table of the databases (alias = connection, <b>+ Add a database</b>). When it is connected, its databases are connected first (a password is asked as usual). The navigator shows a schema per alias; the SQL editor runs the query, and the log at the bottom lists what each database was asked.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Reading (<code>SELECT</code>, <code>WITH</code>, temporary tables and views) and the two statements above; the dialect is SQLite's.</li>
+<li>A table without an integer primary key is read with all its columns (SQLite needs a stable row id).</li>
+<li>The tools (backup, compare …) do not offer this connection.</li>
+</ul>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafični načrt poizvedbe (Design) – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · Navodila</a>
+<nav><a href="index.html">Pregled</a><a href="desktop.html">Samostojen program</a><a href="connections.html">Povezave</a><a href="sql-editor.html">SQL urejevalnik</a><a href="design-view.html" class=on>Grafični načrt</a><a href="grid.html">Mreža in izvoz</a><a href="structure.html">Struktura</a><a href="tools.html">Orodja</a><a href="files.html">Datoteke kot baze</a><a href="import.html">Uvoz</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Poizvedbe čez več baz</a></nav>
+<a class="lang" href="../en/design-view.html" hreflang="en">English</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>Na tej strani</b><a href="#zacetek">Kako pridem tja</a><a href="#tabele">Tabele in stiki</a><a href="#mreza">Mreža</a><a href="#xdb">Čez več baz</a></aside>
+<main>
+<h1>Grafični načrt poizvedbe (Design)</h1>
+<p class="lead">Poizvedba, narisana kot v Accessu: zgoraj tabele s stiki, spodaj v mreži stolpci, seštevki, razvrščanje in pogoji. Vsaka sprememba takoj zapiše SQL.</p>
+
+<h2 id="zacetek">Kako pridem tja</h2>
+<p><b>Design</b> v orodni vrstici SQL urejevalnika. Obstoječ <code>SELECT</code> se prebere v načrt; kar načrt ne zna pokazati (<code>WITH</code>, <code>UNION</code>, podpoizvedbe v FROM, <code>LIMIT</code>, zapleteni stiki), ostane v pogledu SQL. <b>SQL</b> preklopi nazaj.</p>
+<figure><img src="../img/design.jpg" alt="Design"><figcaption>Dve tabeli, povezani s tujim ključem, spodaj mreža stolpcev.</figcaption></figure>
+
+<h2 id="tabele">Tabele in stiki</h2>
+<ul>
+<li>Tabelo povleci s seznama (ali dvoklikni). Uporabiš lahko tabele, poglede, selectable stored procedure (Firebird) in tabelarične funkcije (PostgreSQL, SQL Server); argumenti procedure so v glavi njenega okvirja (dvoklik ▸ <b>Arguments…</b>) – privzeto kot parametri <code>:IME</code>; argumenti s privzeto vrednostjo so izpuščeni (<b>Use default</b>).</li>
+<li>Stiki nastanejo iz tujih ključev ali z vlečenjem stolpca na stolpec. Klik na črto: INNER / LEFT / RIGHT / FULL.</li>
+<li>Desni klik na tabelo: <b>Add all columns to the grid</b>, <b>Remove all columns from the grid</b>, <b>Add related table</b> (tabele tujih ključev v obe smeri, dodane s stikom), <b>Bring to front</b> / <b>Send to back</b>, <b>Remove table</b>.</li>
+<li>Ob vsakem stolpcu je njegov podatkovni tip.</li>
+</ul>
+
+<h2 id="mreza">Mreža</h2>
+<table>
+<tr><th>Vrstica</th><th>Kaj</th></tr>
+<tr><td>Field, Table, Alias</td><td>Stolpec ali izraz, njegova tabela, ime v rezultatu</td></tr>
+<tr><td>Total (Σ)</td><td>Group By, Sum, Avg, Min, Max, Count, Expression, Where</td></tr>
+<tr><td>Sort, Show</td><td>Naraščajoče / padajoče, prikazan v rezultatu ali le uporabljen</td></tr>
+<tr><td>Criteria, Or</td><td>Pogoji kot v Accessu: <code>&gt;10</code>, <code>Ljubljana</code>, <code>Lj*</code>, <code>Null</code>, <code>between 1 and 5</code>. Ista vrstica = AND, vrstice = OR</td></tr>
+</table>
+<p>SQL je oblikovan po File ▸ Settings ▸ SQL formatting (tudi <i>JOIN lines</i>). Položaji in vrstni red okvirjev se hranijo v delovnem okolju.</p>
+
+<h2 id="xdb">Čez več baz</h2>
+<p>Pri povezavi čez več baz ima načrt izbiro baze, alias in barvo baze na vsaki tabeli, predlagane stike med bazami in prikaz, kaj filtrira posamezna baza – glej <a href="cross-database.html#design">Poizvedbe čez več baz ▸ Visual query design</a>.</p>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<h1>Poizvedbe čez več baz</h1>
+<p class="lead">En SQL čez tabele več povezav – tudi različnih vrst baz, npr. Firebird, PostgreSQL, MariaDB in SQLite skupaj.</p>
+
+<h2 id="povezava">Povezava</h2>
+<figure><img src="../img/xdb-connection.jpg" alt="Povezava čez več baz"><figcaption>Štiri baze z aliasi.</figcaption></figure>
+<ol class="steps">
+<li><b>File ▸ New connection</b> (<kbd>Ctrl+Alt+Shift+N</kbd>), vrsta <b>Cross-database</b>.</li>
+<li>Dodajte povezave in vsaki dajte kratko ime (alias). Program ga predlaga po vrsti baze: <code>fb</code>, <code>pg</code>, <code>my</code>, <code>sq</code> …</li>
+<li><b>Save and connect.</b> Odprejo se tudi povezave skupine (iste povezave kot v Datakratorju).</li>
+</ol>
+<p>Navigator prikaže vsako bazo kot shemo (<code>fb – Poslovanje (Firebird)</code>). Povezava potrebuje Python paket <code>apsw</code> (<code>pip install apsw</code>).</p>
+
+<h2 id="sql">Pisanje SQL-a</h2>
+<p>Tabela je <code>alias.TABELA</code>, tabela druge sheme baze pa <code>alias.shema.tabela</code>:</p>
+<pre><code>SELECT a.NAZIV, s.ime, SUM(p.kolicina) AS kol
+FROM fb.ARTIKLI a
+JOIN pg.prodaja p ON p.artikel_id = a.ID
+JOIN my.skupine s ON s.id = a.SKUPINA
+WHERE a.SKUPINA = 2 AND p.datum &gt;= '2026-06-01'
+GROUP BY a.NAZIV, s.ime
+ORDER BY 3 DESC</code></pre>
+<p>Poizvedbo izvede SQLite, zato je narečje SQLite (večina običajnega SQL-a deluje, funkcije posamezne baze ne). Mreža rezultatov, izvoz in <b>Copy as</b> delujejo kot pri vsaki povezavi.</p>
+
+<h2 id="delovanje">Kaj naredi posamezna baza</h2>
+<p>Vsaka tabela je <i>virtualna tabela</i> SQLite. SQLite ji poda pogoje, ki jih lahko uporabi, in stolpce, ki jih potrebuje; to se pošlje bazi kot SQL v njenem narečju – zato baza vrne le ustrezne vrstice. Joine, pogoje čez več baz, združevanje in razvrščanje naredi SQLite.</p>
+<table>
+<tr><th>Pošlje se bazi</th><th>Opomba</th></tr>
+<tr><td><code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>IS [NOT] NULL</code>, <code>BETWEEN</code></td><td>S konstantami ali vrednostmi joina</td></tr>
+<tr><td><code>IN (…)</code></td><td>Vse vrednosti v enem stavku (po 500 naenkrat)</td></tr>
+<tr><td><code>LIKE</code> na besedilnih stolpcih</td><td>Kot pogoj brez razlikovanja velikih in malih črk (<code>ILIKE</code> / <code>LOWER(…) LIKE LOWER(…)</code>); SQLite ga preveri še enkrat</td></tr>
+<tr><td><code>ORDER BY</code> števil in datumov, <code>LIMIT</code> / <code>OFFSET</code></td><td>Ko je bil celoten pogoj poslan natančno; nize razvrsti SQLite (pravila razvrščanja se razlikujejo)</td></tr>
+</table>
+<p>Join po ključu bi drugo tabelo bral po vrsticah (<code>WHERE id = ?</code>). Namesto tega program stavek najprej preleti in zbere ključe takih joinov, nato pa jih prebere skupaj – <code>WHERE id IN (…)</code>, po 500 ključev v enem stavku (<b>Messages</b>: <i>the keys of the joins read together: N</i>). Joini čez več nivojev se zberejo v največ štirih prehodih. Če se tabela v enem stavku še vedno bere po ključu več kot 40-krat in nima več kot 200.000 vrstic, se prebere enkrat v celoti, ostalo pa iz pomnilnika. Enako branje se v istem stavku ne pošlje znova.</p>
+<p><b>Messages</b> za vsak stavek našteje, kaj je šlo v posamezno bazo (klici, vrstice, čas); <b>Plan</b> pokaže plan SQLite.</p>
+<figure><img src="../img/xdb-query.jpg" alt="Poizvedba čez več baz"><figcaption>Poizvedba čez štiri baze.</figcaption></figure>
+
+<h2 id="design">Visual query design</h2>
+<figure><img src="../img/xdb-design.jpg" alt="Visual query design"><figcaption>Tabele treh baz in kaj filtrira posamezna baza.</figcaption></figure>
+<ul>
+<li>Seznam tabel ima izbiro baze (ali vse baze); vsaka tabela ima barvo in alias svoje baze.</li>
+<li>Joine rišete z vlečenjem stolpca na stolpec – tudi med bazami. Joini po tujih ključih se naredijo samodejno le znotraj iste baze.</li>
+<li><b>Predlagani joini</b> (črtkani, z <b>+</b>): med tabelami različnih baz po imenih in vrstah stolpcev (<code>kupec_id</code> ↔ <code>kupci.id</code>, <code>SKUPINA</code> ↔ <code>skupine.id</code>). Klik naredi join, desni klik predlog zavrne.</li>
+<li>Join stolpcev različnih vrst (npr. <code>char</code> in <code>integer</code>) prikaže opozorilo.</li>
+<li>Pod glavo vsake tabele: koliko pogojev filtrira baza sama (<b>⇣ 1 in the database</b>), koliko jih preveri SQLite, ali se tabela bere po ključu, ocena števila vrstic (statistika baze) in opozorilo, ko bi se brala velika tabela v celoti.</li>
+<li>SQL ima aliase baz; ročno popravljen SQL se prebere nazaj (tudi <code>alias.shema.tabela</code>).</li>
+</ul>
+
+<h2 id="v-tabelo">Vrstice poizvedbe v tabelo</h2>
+<p>Povezava čez več baz bere – z dvema stavkoma, ki zapišeta rezultat poizvedbe v eno od baz:</p>
+<pre><code>CREATE TABLE pg.zbirnik AS SELECT …      -- nova tabela
+INSERT INTO my.arhiv (id, naziv) SELECT … -- vrstice dodane v obstoječo tabelo</code></pre>
+<p><b>Into table…</b> v SQL editorju to naredi z oknom: baza, nova ali obstoječa tabela in stavek, ki se bo izvedel. Tipi nove tabele so tipi izvornih stolpcev (pretvorjeni za ciljno bazo), sicer ocenjeni iz vrednosti. Vrstice se najprej preberejo in nato zapišejo v eni transakciji; napaka pri pisanju vrstice prekliče (nova tabela ostane, prazna). Če ima ciljna povezava izključen autocommit, potrdite tam.</p>
+
+<h2 id="datoteke">Datoteke Excel in CSV</h2>
+<p>Excelov zvezek in mapa datotek CSV / TSV sta tudi povezavi (<a href="files.html">Datoteke kot baze</a>), zato sta lahko člana: <code>xl.Cenik</code> je list <i>Cenik</i>, <code>csv.prodaja</code> datoteka <i>prodaja.csv</i>. Predlagana aliasa sta <code>xl</code> in <code>csv</code>.</p>
+<pre><code>SELECT c.Naziv, k.naziv AS kupec, p."Količina"
+FROM csv.prodaja p
+JOIN xl.Cenik c ON c."Šifra" = p."Šifra"
+JOIN fb.KUPCI k ON k.ID = p.Kupec</code></pre>
+
+<p>Pri vključenem <b>Allow changes</b> v povezavi datotek <code>CREATE TABLE csv.ime AS SELECT …</code> zapiše novo datoteko CSV (ali list), <code>INSERT INTO csv.datoteka SELECT …</code> pa doda vrstice v datoteko. Grafični načrt pokaže natančno število vrstic tabel iz datotek.</p>
+
+<h2 id="namizna">V namizni različici</h2>
+<p>Namizna (Qt) različica ima enako povezavo: <b>Nova povezava</b>, vrsta <b>Cross-database</b>, nato tabela baz (alias = povezava, <b>+ Dodaj bazo</b>). Ob povezovanju se najprej povežejo njene baze (geslo program vpraša kot običajno). Navigator pokaže shemo za vsak alias; SQL urejevalnik izvede poizvedbo, dnevnik na dnu pa našteje, kaj je bilo vprašano posamezno bazo.</p>
+
+<h2 id="omejitve">Omejitve</h2>
+<ul>
+<li>Branje (<code>SELECT</code>, <code>WITH</code>, začasne tabele in pogledi) in zgornja dva stavka; narečje je SQLite.</li>
+<li>Tabela brez celoštevilskega primarnega ključa se bere z vsemi stolpci (SQLite potrebuje stalen identifikator vrstice).</li>
+<li>Orodja (backup, primerjave …) te povezave ne ponujajo.</li>
+</ul>

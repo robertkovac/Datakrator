@@ -1,0 +1,33 @@
+<h1>Import from a file</h1>
+<p class="lead">The sheets of a workbook (.xlsx, .xlsm, .ods, .xls) or a CSV / TSV file into tables of any database – new tables or existing ones, with the columns mapped, in one transaction per batch.</p>
+
+<h2 id="file">The file</h2>
+<figure><img src="../img/import-file.jpg" alt="The file"><figcaption>The sheets found in the workbook, where each was found and its columns.</figcaption></figure>
+<ol class="steps">
+<li><b>Tools ▸ Import from a file</b> (<kbd>Ctrl+Alt+Shift+I</kbd>).</li>
+<li>Type the path or <b>Browse…</b>, then <b>Read the file</b>. A workbook: the names of the columns (auto / first row / none). A CSV file: delimiter, encoding and the first row (auto finds them).</li>
+<li>The list shows the tables found: every table of the workbook, every sheet with data (a title above the data is skipped), with the number of rows and the columns with their types.</li>
+</ol>
+<p>The file is opened as a temporary connection of the program – it is not saved and not shown in the navigator. (To query a file with SQL, make it a connection: <a href="files.html">Files as databases</a>.)</p>
+
+<h2 id="target">The target and the sheets</h2>
+<figure><img src="../img/import-sheets.jpg" alt="Sheets"><figcaption>A new table with a new numbered primary key column ID.</figcaption></figure>
+<ul>
+<li><b>Target</b>: the database to import into (a connection that is not open is connected).</li>
+<li><b>Primary key of the new table</b> (in the opened sheet): <i>None</i>, <i>Chosen columns</i> (their values must be filled and different – the next step counts the rows that are not), or <i>A new column numbered 1, 2, 3 …</i> (the first column of the table, e.g. <code>ID</code>). A pump from a database also offers <i>As in the source</i>.</li>
+<li><b>Indexes and foreign keys</b> (in the opened sheet, for a new table): an index or a unique index on a column, and foreign keys from a column to the primary key of a table that is in the target (e.g. <code>kupec_id → kupci</code>). They are added after the data; a foreign key is not created when some rows have no pair in that table – the report says how many (SQLite has the foreign keys in <code>CREATE TABLE</code>, so there such rows fail already).</li>
+<li><b>Sheets</b>: choose what to import. A table with the same name in the target is filled (<i>fills</i>), otherwise it is created (<i>new</i>). <b>▸</b> opens a sheet: the name of the target table (type the name of an existing table to fill it), the columns – for a new table which are copied, for an existing one into which column each goes – and a filter (an SQL condition, e.g. <code>Cena &gt; 0</code>).</li>
+</ul>
+
+<figure><img src="../img/import-fk.jpg" alt="Indexes and foreign keys"><figcaption>An index on datum and a foreign key kupec_id → kupci.</figcaption></figure>
+
+<h2 id="options">Options, checks, the run</h2>
+<ul>
+<li><b>Options</b>: add the rows, replace all rows, update or insert (by the key), only new rows; rows per batch (each batch committed); stop at the first error or skip bad rows (they are in the report); trailing spaces and empty texts.</li>
+<li><b>Order &amp; checks</b>: the tables in order, the types of the columns of new tables in the target database (INTEGER, REAL / NUMERIC, DATE, TIMESTAMP, BOOLEAN, VARCHAR … as the database names them), warnings.</li>
+<li><b>Import</b>: progress per table; <b>Report</b>: rows read, inserted, updated, skipped, failed, with the failed rows and the errors; <b>↗</b> opens the table, <b>Save the report (HTML)</b>.</li>
+</ul>
+<p>The cards of <b>Order &amp; checks</b> say what the source and the target are – <i>CSV file</i>, <i>Excel workbook</i>, <i>Calc workbook</i>, <i>CSV files</i> (a folder) – or the kind of the database.</p>
+<p><b>Into CSV files or a workbook:</b> when a file of an existing target table is open in another program, <b>Order &amp; checks</b> warns and the import waits until it is closed there (<b>Check again</b>).</p>
+<p><b>In a window of its own:</b> the context menu of the tab ▸ <b>Open in a new window</b> moves the import with all its choices – also while it runs: it goes on in the new window, the progress and the report come there (see <a href="connections.html">Connections</a>).</p>
+<div class="note">The import is the <a href="tools.html#pump">data pump</a> with a file as its source – the same options and the same checks.</div>

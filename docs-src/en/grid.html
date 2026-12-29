@@ -1,0 +1,47 @@
+<h1>Grid, formulas and export</h1>
+<p class="lead">The data of tables and the results of queries are in a grid that works like Excel: filters in the column headers, a selection with sums, editing that is written only on Commit, columns computed with formulas and export to many formats.</p>
+
+<h2 id="view">Viewing</h2>
+<figure><img src="../img/grid-data.jpg" alt="The grid"><figcaption>The data of a table: types and keys in the headers, the toolbar above.</figcaption></figure>
+<ul>
+<li><b>▾ in a column header</b>: sorting (<kbd>Shift</kbd>+click adds a key), a filter by a condition and by a list of values.</li>
+<li>The header shows the type (<code>VARCHAR(80)</code>, <code>NUMERIC(10,2)</code>), 🔑 the primary key, ↗ a foreign key.</li>
+<li>Click / <kbd>Shift</kbd>+click / drag selects cells: the sum, average and count are shown at the bottom; <kbd>Ctrl+C</kbd> copies (to Excel).</li>
+<li>Drag a header to move a column, its border to change the width (double click = fit). <kbd>Ctrl+G</kbd> finds a column.</li>
+<li>A table has <b>WHERE</b> and <b>ORDER BY</b> fields above the grid (sent to the server); the rows are read page by page, ⏭ reads the rest.</li>
+<li>BLOBs show size, kind and the start of the text; a double click opens a viewer (picture, text, hex) with download.</li>
+<li>File ▸ Settings ▸ Data display: separators, decimals and date formats (only the display changes).</li>
+</ul>
+
+<h2 id="edit">Editing</h2>
+<ul>
+<li>Double click, <kbd>F2</kbd> or just typing. <kbd>Delete</kbd> = NULL, <kbd>Insert</kbd> = a new row, <kbd>Ctrl+Delete</kbd> = mark for deleting. Changed cells are yellow, new rows green, deleted ones struck through.</li>
+<li><b>Nothing is written at once</b>: <b>✔ Commit</b> sends all changes in one transaction (if one fails, all are undone), <b>↺ Rollback</b> drops them, <b>SQL</b> shows the statements. Rows are found by the primary key (without one by all columns).</li>
+<li>Booleans are check boxes; dates have a calendar (<kbd>F4</kbd> / <kbd>Alt+↓</kbd>).</li>
+<li>A foreign key column: typing opens the rows of the related table, searched by the key; <kbd>Ctrl+Space</kbd> / <b>▾</b> searches all its columns. ↗ (or <kbd>Ctrl</kbd>+click) opens the related row.</li>
+<li><b>⇲ Detail ▾</b> opens a table that refers to this one below it, filtered by the current row (master–detail).</li>
+</ul>
+
+<h2 id="formulas">Computed columns (formulas)</h2>
+<figure><img src="../img/grid-formula.jpg" alt="Formula"><figcaption>A lookup into another table of the database.</figcaption></figure>
+<p><b>ƒx New column</b> adds a column computed in the grid (only displayed, not stored). Formulas are written like in Excel tables:</p>
+<ul>
+<li><code>[@Column]</code> is the value of the same row, <code>[Column]</code> inside SUM, AVERAGE, COUNTIF … the whole column. Arguments are separated by <code>,</code> or <code>;</code>.</li>
+<li>Functions: arithmetic, text, dates, IF / IFS / IFERROR, SUMIF / COUNTIF, and lookups <b>XLOOKUP, VLOOKUP, LOOKUP, MATCH, XMATCH, INDEX</b>.</li>
+<li>A range can be a column of <b>another table of the database</b>: <code>=XLOOKUP([@kupec_id]; kupci[id]; kupci[naziv]; "?")</code>, <code>=VLOOKUP([@kupec_id]; kupci; 3; FALSE)</code>. The table is read once (up to 200,000 rows).</li>
+<li>The editor has completion and a preview of the first rows; computed columns also show in the lists of related tables.</li>
+</ul>
+
+<h2 id="export">Export</h2>
+<figure><img src="../img/grid-export.jpg" alt="Export"><figcaption>The first step: the format.</figcaption></figure>
+<p><b>⇩ Export</b> in the grid toolbar (or <kbd>Ctrl+Shift+E</kbd>, or the context menu ▸ Export the selection…) is a wizard: <b>Format</b> → <b>Rows &amp; columns</b> → <b>Options</b> → <b>Preview &amp; export</b>.</p>
+<ul>
+<li>Formats: SQL script (INSERT, UPDATE, INSERT OR UPDATE in the dialect of the target), Excel (.xlsx), delimited text (CSV), fixed width, XML, JSON, HTML and Markdown tables.</li>
+<li>Rows: all (the rest is read from the server), the loaded ones, from–to, or the selected cells. Filters and sorting of the grid apply.</li>
+<li>To a file, to the clipboard or (SQL) into a new SQL editor. The settings of each format are remembered.</li>
+<li><b>Save to ▸ A file on disk</b> (step Options, card <i>File</i>): the file is saved directly in a folder you choose – also in the web version (a folder of the computer where Datakrator runs), not as a download of the browser. A file that is there already is replaced only after a question (<b>Replace</b>); one that is open in Excel / LibreOffice is said before – it is not written then, and the bar goes away by itself once it is closed there. The dialog remembers the choice and the folder.<figure><img src="../img/export-to-disk.jpg" alt="The export to a file on disk"><figcaption>A file on disk: the file is open in another program – said before the export.</figcaption></figure></li>
+<li><b>With a file on disk</b> also: <b>Recent</b> – the last folders as buttons (and in <i>Browse…</i> on the left; how many: <b>File ▸ Settings ▸ General ▸ Export</b>, 5 by default, 0 = none); <b>Compress</b> – <i>ZIP archive (.zip)</i> or <i>gzip (.gz)</i>, e.g. <code>kupci.csv.zip</code>, smaller for large exports; <b>Add the date and time to the name</b> – <code>kupci_2026-12-26_1725.csv</code>, so earlier files stay (in the same minute the seconds are added); for CSV <b>If the file is there ▸ Append the rows at the end</b> – without the column names, in the line ending of the file (not compressed); the card shows the columns of the file, and when the export has other columns a question says so before anything is written (<b>Append anyway</b> / <b>Cancel</b>). The notice after saving has <b>Open the folder</b> and <b>Open the file</b>.</li>
+<li><b>Quick export – Ctrl+Alt+Shift+E</b> (in a grid, and in the SQL editor for its results; also in the context menu of the grid): the last format with its options, to the last folder, without the dialog. The dialog is shown only when something must be decided – before the first export to a folder, or to ask before a file is replaced.</li>
+<li>Excel: <b>Export to ▸ A new sheet in an existing workbook</b> adds the rows as one more sheet of a workbook you choose (<code>.xlsx</code>, <code>.xlsm</code>); its other sheets stay, a copy <code>.bak</code> is made first, a sheet name that is taken gets a number – or, with <i>A sheet of the same name: replace it</i>, that sheet is replaced in its place. A workbook with charts or pictures is not changed (they would be lost). When the workbook is open in Excel / LibreOffice, a bar says so as soon as it is chosen and the export does not write it (that program would save its own copy over the new sheet) – close it there; the bar then goes away by itself.</li>
+<li><b>Saving to a file in the window of the program</b>: when the file you choose already exists and is open in Excel / LibreOffice, a question says so – <b>Try again</b> once it is closed there, <b>Another name…</b> or <b>Cancel</b>; it is not saved over it. (A browser always saves a download as a new file – with a number if the name is taken.)</li>
+</ul>

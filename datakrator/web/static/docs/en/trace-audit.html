@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebird trace &amp;amp; audit – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · User guide</a>
+<nav><a href="index.html">Overview</a><a href="desktop.html">A program of its own</a><a href="connections.html">Connections</a><a href="sql-editor.html">SQL editor</a><a href="design-view.html">Design view</a><a href="grid.html">Grid &amp; export</a><a href="structure.html">Structure</a><a href="tools.html">Tools</a><a href="files.html">Files as databases</a><a href="import.html">Import</a><a href="trace-audit.html" class=on>Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Cross-database queries</a></nav>
+<a class="lang" href="../sl/trace-audit.html" hreflang="sl">Slovenščina</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>On this page</b><a href="#trace-or-audit">Trace or audit?</a><a href="#connections">Which connections</a><a href="#events">Events and filters</a><a href="#live">The live trace</a><a href="#statistics">Statistics of the statements</a><a href="#trend">Trend and slower statements</a><a href="#baselines">Baselines</a><a href="#window">In a window of its own</a><a href="#compare-saved">Comparing two saved sessions</a><a href="#saving">Saving</a><a href="#open">Opening a saved session</a><a href="#compare">Comparing two periods</a><a href="#audit">The audit</a><a href="#versions">Firebird 4 and 5</a><a href="#problems">When something does not work</a></aside>
+<main>
+<h1>Firebird trace &amp; audit</h1>
+<p class="lead">See what happens in a Firebird database while it happens – the statements with their parameters and times, connections, transactions, procedures and errors – and the audit log the server writes itself.</p>
+
+<p><b>Tools ▸ Firebird trace &amp; audit</b> (<kbd>Ctrl+Alt+Shift+T</kbd>). The steps: <b>Database → Connections → Events → Live trace → Audit</b>. Works with Firebird 3, 4 and 5.</p>
+
+<h2 id="trace-or-audit">Trace or audit?</h2>
+<table>
+<tr><th></th><th>Live trace</th><th>Audit</th></tr>
+<tr><td>What</td><td>A trace session of the server; the events come to the program while it runs</td><td>The server writes the events to a log file, from its start on, also when the program is not running</td></tr>
+<tr><td>Restart of the server</td><td>Not needed</td><td>Needed after switching it on or off</td></tr>
+<tr><td>Files on the server</td><td>None</td><td>A configuration file and the log</td></tr>
+<tr><td>Permissions</td><td>SYSDBA, the owner of the database or <code>TRACE_ANY_ATTACHMENT</code> to see all connections; other users see their own</td><td>Writing the configuration of the server (administrator / root); the server on this computer</td></tr>
+</table>
+
+<h2 id="connections">Which connections</h2>
+<ul>
+<li><b>All connections of the database</b> – every user and program.</li>
+<li><b>One connection</b> – chosen from the connections that are open now (user, role, program and its PID, address, time of connecting, the number of running statements). A click on a row chooses it.</li>
+<li><b>Only this program</b> – the connection of Datakrator, e.g. to see what its editors and tools send.</li>
+</ul>
+
+<h2 id="events">Events and filters</h2>
+<p>Choose what the server reports: statements (with parameters, time, rows and reads), prepare, connect / disconnect, transactions, procedures, functions, triggers, errors, warnings, sweep and context variables; and details: parameter values, the plan, reads per table. Less is lighter for a busy server.</p>
+<p>Filters applied by the server: <b>Only SQL that contains</b>, <b>Not SQL that contains</b> (a plain text, or a <code>SIMILAR TO</code> pattern with <code>%</code>, <code>_</code>, <code>|</code>) and <b>Only statements that take at least … ms</b>.</p>
+
+<h2 id="live">The live trace</h2>
+<figure><img src="../img/trace-live.jpg" alt="The live trace"><figcaption>Events as they come, the details of the chosen statement on the right.</figcaption></figure>
+<ul>
+<li>The table: time, event, connection, user, program, ms, rows and the SQL. Errors are red, connections green.</li>
+<li>Filters of the list: the kind of event, a text (SQL, object, error), user, program and <i>ms or more</i>.</li>
+<li><b>Pause</b> holds the list still (the events keep arriving), <b>Clear</b> empties it.</li>
+<li>Click an event: its SQL, parameters, plan, transaction and the text the server sent. <b>Open in SQL editor</b> opens the SQL with its parameters in a comment.</li>
+<li><b>Stop</b> / <b>Start again</b>. The session on the server also stops when you leave the step, close the tab, or a minute after the page is closed. The tab shows a spinner while the trace runs.</li>
+</ul>
+
+<h2 id="statistics">Statistics of the statements</h2>
+<figure><img src="../img/trace-stats.jpg" alt="Statistics"><figcaption>The statements grouped by their text without the values.</figcaption></figure>
+<p><b>Σ Statistics</b> groups the statements by their text without the values (numbers and strings become <code>?</code>, an <code>IN</code> list of any length is one group): the number of runs, total, average and longest time, rows, reads and errors. A click on a header sorts, a click on a row shows the runs of that statement in the list with the longest one in the details (<b>✕</b> next to the filter shows all again). The statistics follow the filters of the list.</p>
+
+<h2 id="trend">Trend and slower statements</h2>
+<figure><img src="../img/trace-trend.jpg" alt="Trend"><figcaption>A statement that became slower: ⚠ in the statistics, its runs in the chart.</figcaption></figure>
+<ul>
+<li>The column <b>Trend</b> of the statistics is a small line of the times of the runs of each statement, from the first to the last.</li>
+<li><b>⚠ slower by … %</b> (in the bar, default 50): a statement whose last 5 runs take on average more than that much longer than its first 5 runs (and at least 5 ms more) is marked with ⚠ and an orange row; <b>Σ Statistics ⚠ n</b> says how many there are. In the live trace a message appears when a statement becomes slower.</li>
+<li>While a saved session is compared (<b>Compare with…</b>), it is the baseline: the last 5 runs of a statement (at least 3) against its average in that file – e.g. today against yesterday, or after a change against before it. The chart then shows that average dashed. The ✕ of the comparison returns to the first runs.</li>
+<li>A click on a statement shows its runs in the list and, above the list, the <b>chart of their times</b> – every run a point (hover: its time and ms), the average of the first runs dashed.</li>
+</ul>
+
+<h2 id="baselines">Baselines</h2>
+<p><b>Baselines ▾</b> keeps the list (with its filter) under a name – e.g. <i>before the upgrade</i> – as a file of the program (<code>~/.datakrator/trace-baselines</code>). Later one click on its name compares the list with it, as <b>Compare with…</b> does with a file, and it is the baseline of the warnings about slower statements. The same menu deletes baselines.</p>
+
+<h2 id="window">In a window of its own</h2>
+<figure><img src="../img/trace-window.jpg" alt="Trace in its own window"><figcaption>The running trace in a tab of its own, without the navigator.</figcaption></figure>
+<p>The context menu of the tab ▸ <b>Open in a new window</b> moves a running trace into its own window (a new tab of the browser, or a new window of the program) – e.g. on a second screen while you work in the SQL editor. The trace goes on: the events received so far are there, the new ones arrive there; the first window lets it go without stopping it. <b>■ Stop</b> or closing that window ends the session on the server. A stopped trace can be moved as well, with its events and lists; <b>Return to the main window</b> brings it back.</p>
+
+<h2 id="compare-saved">Comparing two saved sessions</h2>
+<figure><img src="../img/trace-compare-saved.jpg" alt="Two saved sessions compared"><figcaption>Two baselines side by side – without a trace running.</figcaption></figure>
+<p><b>⇄ Compare saved sessions…</b> on the first step of the tool (or <b>Baselines ▾ ▸ Compare two saved sessions…</b>) compares two saved baselines – or a baseline and a trace <code>.log</code> file – with no trace and no connection to the server, e.g. <i>before the upgrade</i> with <i>after the upgrade</i>. Per statement: runs and average and total ms of both, the change in percent; the summary line counts slower and faster statements. Click a header to sort; <b>Save CSV…</b> saves the table.</p>
+
+<h2 id="saving">Saving</h2>
+<p><b>Save…</b> saves the events of the list (with the filter): <code>.log</code> = the text the server sent (it can be opened again), <code>.csv</code> = a table (time, event, connection, user, program, ms, rows, reads, SQL, parameters, plan, error). When the statistics are shown, a <code>.csv</code> file gets the statistics (or the comparison), a <code>.log</code> file the events. The CSV uses <code>;</code> between the columns and opens directly in Excel.</p>
+
+<h2 id="open">Opening a saved session</h2>
+<p><b>Open…</b> reads a saved <code>.log</code> – of this program, the text of a <code>fbtracemgr</code> session or an audit log of the server (up to 100,000 events of a file of at most 512 MB). The list then shows the events of the file, with the same filters, details and statistics; the chip <b>📄 file name</b> above the list says so, its <b>✕</b> returns to the live events (they kept arriving meanwhile).</p>
+
+<h2 id="compare">Comparing two periods</h2>
+<figure><img src="../img/trace-compare.jpg" alt="Comparison"><figcaption>The statements of a saved log next to the statements of the list.</figcaption></figure>
+<p>With <b>Σ Statistics</b> on, <b>Compare with…</b> takes a saved log (e.g. of yesterday, or before a change of an index) and puts its statistics next to the statistics of the list: for every statement the runs and the average time in the file and in the list, the change of the average and the total time. A change of more than +10 % is red (slower), of more than −10 % green (faster); statements that are only in one of the two have an empty side. A click on a header sorts, <b>Save…</b> saves the comparison as CSV, the <b>✕</b> of the chip ends the comparison.</p>
+
+<h2 id="audit">The audit</h2>
+<figure><img src="../img/trace-audit.jpg" alt="Audit"><figcaption>The audit switched on, the log as it grows.</figcaption></figure>
+<ol class="steps">
+<li>The step shows where <code>firebird.conf</code> is, whether <code>AuditTraceConfigFile</code> is set, which configuration applies and which log files are written.</li>
+<li><b>Switch on for this database</b> writes <code>dbw_audit.conf</code> next to <code>firebird.conf</code> (the events of the step Events, the chosen log file, a new file every 50 MB) and sets <code>AuditTraceConfigFile</code>. <code>firebird.conf</code> is copied to <code>firebird.conf.dbw-backup</code> first.</li>
+<li><b>Restart the Firebird server</b> (Windows: the service “Firebird Server” in Services; Linux: e.g. <code>sudo systemctl restart firebird</code>).</li>
+<li>The log is shown as the server writes it – the same list, filters and statistics as the live trace.</li>
+<li><b>Switch off</b> comments the line out; it takes effect after the next restart.</li>
+</ol>
+<div class="note"><b>Without permission</b> to write the configuration (or for a server on another computer) the program shows the configuration to copy (<b>Copy</b>) – the administrator adds it by hand.</div>
+
+<h2 id="versions">Firebird 4 and 5</h2>
+<ul>
+<li>Trace and audit work the same as with Firebird 3.</li>
+<li>The trace of Firebird 4 and 5 does not write the values of <code>TIMESTAMP / TIME WITH TIME ZONE</code> parameters (<code>&lt;unknown&gt;</code>).</li>
+<li>With the client library of Firebird 3 the program asks the server to send <code>INT128</code>, <code>DECFLOAT</code> and time zones as the older types (shown in the version of the connection).</li>
+</ul>
+
+<h2 id="problems">When something does not work</h2>
+<ul>
+<li><i>The trace could not be started</i> – the user may lack the permission, or the server does not allow trace sessions (<code>MaxUserTraceLogSize</code>).</li>
+<li><i>The audit log is not written after a restart</i> – stop the server, delete the files <code>fb*_trace*</code> in the temporary folder of Firebird (Linux <code>/tmp/firebird</code>) and start it again.</li>
+</ul>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

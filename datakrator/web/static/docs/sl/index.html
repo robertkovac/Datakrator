@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datakrator – navodila – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · Navodila</a>
+<nav><a href="index.html" class=on>Pregled</a><a href="desktop.html">Samostojen program</a><a href="connections.html">Povezave</a><a href="sql-editor.html">SQL urejevalnik</a><a href="design-view.html">Grafični načrt</a><a href="grid.html">Mreža in izvoz</a><a href="structure.html">Struktura</a><a href="tools.html">Orodja</a><a href="files.html">Datoteke kot baze</a><a href="import.html">Uvoz</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Poizvedbe čez več baz</a></nav>
+<a class="lang" href="../en/index.html" hreflang="en">English</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>Na tej strani</b><a href="#navodila">Navodila</a><a href="#zagon">Štirje načini zagona</a><a href="#pomoc">Pomoč v programu</a><a href="#videz">Videz: teme in uvodni zaslon</a><a href="#tipke">Najpogostejše tipke</a></aside>
+<main>
+<h1>Datakrator – navodila</h1>
+<p class="lead"><i>Vladajte svojim podatkom.</i> Datakrator je delovno okolje za podatkovne baze Firebird, PostgreSQL, MySQL / MariaDB, SQL Server, Oracle, SQLite, Access, dBase in ODBC – v brskalniku (spletni vmesnik) ali kot namizni program.</p>
+
+<h2 id="navodila">Navodila</h2>
+<div class="cards">
+  <a href="desktop.html"><b>Samostojen program</b><span>Spletna različica v oknu sistema, brez brskalnika in konzole; namestitveni program za Windows.</span></a>
+  <a href="connections.html"><b>Povezave in navigator</b><span>Nova povezava, njene nastavitve (tudi knjižnica odjemalca Firebird), navigator, delovna okolja in zavihki.</span></a>
+  <a href="sql-editor.html"><b>SQL urejevalnik</b><span>Izvajanje, dopolnjevanje po aliasih, parametri, Copy as / Paste from, datoteke.</span></a>
+  <a href="design-view.html"><b>Grafični načrt poizvedbe</b><span>Poizvedba, narisana kot v Accessu – tabele, stiki, seštevki, pogoji.</span></a>
+  <a href="grid.html"><b>Mreža, formule in izvoz</b><span>Filtri in urejanje kot v Excelu, izračunani stolpci z lookupi, izvoz v Excel, CSV, SQL, JSON …</span></a>
+  <a href="structure.html"><b>Struktura</b><span>Stolpci, ključi, indeksi in koda; spremembe, ki jih baza ne zna neposredno, v korakih.</span></a>
+  <a href="tools.html"><b>Orodja</b><span>Backup in restore (tudi .fbk), primerjava strukture in podatkov, data pump, iskanje.</span></a>
+  <a href="files.html"><b>Datoteke kot baze</b><span>Zvezek (Excel, Calc) ali mapa datotek CSV kot baza – za branje ali s spremembami, zapisanimi nazaj.</span></a>
+  <a href="import.html"><b>Uvoz iz datoteke</b><span>Listi zvezka ali datoteka CSV v nove ali obstoječe tabele baze.</span></a>
+  <a href="trace-audit.html"><b>Firebird trace &amp; audit</b><span>Stavki, povezave, transakcije in napake baze, ko se dogajajo; statistika stavkov; audit log strežnika.</span></a>
+  <a href="gtt-mirror.html"><b>Firebird GTT mirror</b><span>Vrstice globalne začasne tabele druge povezave – uporabne v vašem SQL-u.</span></a>
+  <a href="cross-database.html"><b>Poizvedbe čez več baz</b><span>En SQL čez tabele več povezav, tudi različnih vrst baz – in njegov visual query design.</span></a>
+</div>
+
+<h2 id="zagon">Štirje načini zagona</h2>
+<table>
+<tr><th>Kako</th><th>Zagon</th><th>Kaj</th></tr>
+<tr><td>Kot samostojen program</td><td><code>Datakrator.exe</code> (nameščen) ali <code>python -m datakrator.desktop</code> (<code>run-desktop.sh</code> / <code>.bat</code>)</td><td>Spletna različica v oknu sistema (WebView2), strežnik skrit v njem – glej <a href="desktop.html">Samostojen program</a></td></tr>
+<tr><td>V brskalniku</td><td><code>python -m datakrator.web</code> (<code>run-web.sh</code> / <code>.bat</code>)</td><td>Vse funkcije; brskalnik odpre <code>http://localhost:8765</code></td></tr>
+<tr><td>V svojem oknu</td><td><code>python -m datakrator.window</code> (<code>run-window.sh</code> / <code>.bat</code>)</td><td>Isti program kot v brskalniku, v lastnem oknu (Qt WebEngine – del PySide6); prenosi vprašajo, kam shraniti, povezave na druge strani se odprejo v brskalniku; njegov meni: ponovno nalaganje, odpri v brskalniku, <b>Create a desktop shortcut</b>, povečava (<kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd>), celoten zaslon (<kbd>F11</kbd>); lastna ikona v opravilni vrstici; zavihek, odprt v novem oknu, postane novo okno programa. <code>python -m datakrator.window --shortcut</code> naredi bližnjico brez odpiranja okna</td></tr>
+<tr><td>Namizna (Qt)</td><td><code>python -m datakrator</code> (<code>run.sh</code> / <code>.bat</code>)</td><td>Manjši, ločen vmesnik: navigator, SQL urejevalnik, tabele, cross-database; <i>Pomoč ▸ Navodila</i> odpre te strani</td></tr>
+</table>
+<p>Vsi štirje uporabljajo iste povezave (<code>~/.datakrator/connections.json</code>) in iste gonilnike baz.</p>
+
+<h2 id="pomoc">Pomoč v programu</h2>
+<p><kbd>F1</kbd> odpre pomoč: bližnjične tipke in ta navodila (angleško ali slovensko). Odpre navodila tistega, kar delaš: SQL urejevalnik, grafični načrt, podatki tabele, struktura, orodje, poizvedba povezave čez več baz ali povezave Excel / CSV. Polje <b>Search the guide…</b> na vrhu pomoči poišče besede v vseh straneh (Enter odpre prvi zadetek, besede so označene; šumniki niso pomembni). <b>Help ▸ User guide (in the browser)</b> odpre te strani v brskalniku; dosegljive so tudi na <code>http://localhost:8765/docs</code> in jih lahko kopirate na katerikoli spletni strežnik (mapa <code>datakrator/web/static/docs</code>).</p>
+
+<h2 id="videz">Videz: teme in uvodni zaslon</h2>
+<p>Gumb desno zgoraj (☾ / ◆ / ☀) menja teme po vrsti: <b>svetla</b> → <b>temna</b> → <b>Datakrator</b>. Tema <b>Datakrator</b> je temna v barvah logotipa: temno modra podlaga, vijolični poudarki (aktivni zavihek, gumbi, polje z utripalko) in smaragdne lučke povezanih baz. Trajno izbiro nastavite v <i>Settings ▸ General ▸ Appearance ▸ Theme</i> (tudi <i>Same as the system</i> – svetla ali temna po sistemu); gumb ob nastavitvi <i>Same as the system</i> temo spremeni le do naslednjega zagona.</p>
+<p>Ob zagonu se za trenutek pokaže <b>uvodni zaslon</b>: žezlo se nariše in zasveti, pojavita se ime in slogan (skupaj okoli dve sekundi, program se medtem že nalaga). Katerakoli tipka ali klik ga zapre takoj. Pokaže se enkrat na zagon, samo v glavnem oknu (ne v oknih zavihkov in ne ob ponovnem nalaganju strani); izklopite ga v <i>Settings ▸ General ▸ Appearance ▸ Show the start screen</i>. Če ima sistem vklopljeno zmanjšano gibanje (<i>reduce motion</i>), je logotip brez animacije.</p>
+
+<h2 id="tipke">Najpogostejše tipke</h2>
+<table>
+<tr><th>Tipke</th><th>Kaj</th></tr>
+<tr><td><kbd>Ctrl+Enter</kbd> / <kbd>F9</kbd></td><td>Zažene stavek pri kazalcu (ali izbrano besedilo) v SQL editorju</td></tr>
+<tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Nova poizvedba aktivne povezave</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+N</kbd></td><td>Nova povezava</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+T</kbd></td><td>Firebird trace &amp; audit</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+G</kbd></td><td>Firebird GTT mirror</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+I</kbd></td><td>Uvoz iz datoteke</td></tr>
+<tr><td><kbd>Alt</kbd> + podčrtana črka</td><td>Odpre meni</td></tr>
+</table>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

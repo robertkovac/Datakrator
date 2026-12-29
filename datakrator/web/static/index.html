@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dbw-token" content="{{TOKEN}}">
+  <meta name="dbw-shell" content="{{SHELL}}">
+  <title>Datakrator</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v={{VERSION}}">
+  <link rel="stylesheet" href="/static/app.css?v={{VERSION}}">
+  <script src="/static/js/boot.js?v={{VERSION}}"></script>
+</head>
+<body>
+  <div id="splash" aria-hidden="true"><img src="/static/brand/splash.svg?v={{VERSION}}" alt=""></div>
+  <header class="topbar">
+    <div class="brand"><img class="logo" src="/static/brand/logo.svg?v={{VERSION}}" alt=""><span class="title">Datakrator</span><span id="version" class="ver"></span></div>
+    <nav id="menubar" class="menubar" role="menubar"></nav>
+    <span class="spacer"></span>
+    <span id="ws-name" class="ws-name" title="Current workspace" style="display:none"></span>
+    <button id="btn-help" class="icon-btn" title="Help and shortcuts">?</button>
+    <button id="theme-btn" class="icon-btn" title="Theme: light, dark, Datakrator">☾</button>
+  </header>
+  <div class="main">
+    <aside id="sidebar">
+      <div class="sb-head">
+        <span>Navigator</span>
+        <label class="chk sys-toggle" title="Show system tables, schemas and views"><input id="show-system" type="checkbox">system objects</label>
+      </div>
+      <input id="tree-filter" class="input sm" type="search" name="dbw-object-filter" placeholder="Filter objects…" autocomplete="off" readonly data-lpignore="true" data-1p-ignore="true" data-form-type="other">
+      <div id="tree" tabindex="-1"></div>
+    </aside>
+    <div id="sb-resizer"></div>
+    <section class="workspace">
+      <div id="tabstrip">
+        <button id="tab-left" class="tabnav" title="Scroll the tabs to the left" tabindex="-1">‹</button>
+        <div id="tabbar"></div>
+        <button id="tab-right" class="tabnav" title="Scroll the tabs to the right" tabindex="-1">›</button>
+        <button id="tab-list" class="tabnav" title="All open tabs" tabindex="-1">▾</button>
+      </div>
+      <div id="tabpages"></div>
+    </section>
+  </div>
+  <footer class="statusbar"><span id="status-msg">Ready</span><span class="spacer"></span><span id="status-conn"></span></footer>
+  <script type="module" src="/static/js/app.js?v={{VERSION}}"></script>
+</body>
+</html>

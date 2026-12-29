@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structure of tables and objects – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · User guide</a>
+<nav><a href="index.html">Overview</a><a href="desktop.html">A program of its own</a><a href="connections.html">Connections</a><a href="sql-editor.html">SQL editor</a><a href="design-view.html">Design view</a><a href="grid.html">Grid &amp; export</a><a href="structure.html" class=on>Structure</a><a href="tools.html">Tools</a><a href="files.html">Files as databases</a><a href="import.html">Import</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Cross-database queries</a></nav>
+<a class="lang" href="../sl/structure.html" hreflang="sl">Slovenščina</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>On this page</b><a href="#columns">Columns</a><a href="#steps">Changes in steps</a><a href="#fk">Foreign keys</a><a href="#code">Views, procedures and other objects</a></aside>
+<main>
+<h1>Structure of tables and objects</h1>
+<p class="lead">Columns, keys, indexes, constraints and triggers of a table, the code of views and procedures – the changes are collected and shown as SQL before they run. Changes that the database cannot do with one ALTER get a procedure in steps.</p>
+
+<h2 id="columns">Columns</h2>
+<figure><img src="../img/structure-columns.jpg" alt="Structure"><figcaption>The tab Structure of a table.</figcaption></figure>
+<ul>
+<li>The tab <b>Structure</b> of a table, its sub-tab <b>Columns</b>: # · ▲▼ · PK · Identity · Name · Type · Length · Scale · Not null · Default · Computed by · (Firebird: Character set, Collation) · Description.</li>
+<li>Add, rename, change, delete (⊖, undo with ↶) and reorder columns. <b>Default ▾</b> offers the context variables and functions that fit the type (<code>CURRENT_DATE</code>, <code>'NOW'</code>, <code>CURRENT_USER</code> …).</li>
+<li><b>Computed by</b> and CHECK conditions have a bigger editor (…) with completion and <b>Validate</b>, which checks the expression in the database without reading or changing anything.</li>
+<li>Further sub-tabs: <b>Indexes</b>, <b>Foreign keys</b>, <b>Constraints</b> (UNIQUE, CHECK – where the database supports editing them, e.g. Firebird), <b>Triggers</b>, <b>References</b> (who refers to this table) and <b>DDL (changes)</b> – the script of the changes not applied yet.</li>
+<li><b>Apply changes…</b> shows the script for the database (it can be edited) and runs it. A new table (right click on Tables ▸ New table…) has the same tabs; foreign keys go into <code>CREATE TABLE</code>.</li>
+</ul>
+
+<h2 id="steps">Changes in steps</h2>
+<figure><img src="../img/structure-steps.jpg" alt="Changes in steps"><figcaption>Too long values found: what should happen with them is a decision.</figcaption></figure>
+<p>Before applying, the program checks whether the database accepts the changes with one ALTER. When it does not (a shorter VARCHAR, another type or scale, the type of a key column, renaming or dropping a column used by a view, trigger, procedure or computed column, NOT NULL over NULLs …), it prepares a whole procedure instead – visible already in <b>DDL (changes)</b>:</p>
+<ul>
+<li><b>Findings in the data</b>: how many rows are too long, out of range or cannot be converted, with a sample and a button to see them all in the SQL editor. You choose: stop (I fix the data), cut, set NULL, write a value.</li>
+<li>Firebird, while the database is used: a new column kept in step by a trigger, a copy in batches with a commit after each, a check, a short switch and the dependent objects made again. PostgreSQL and SQL Server do it in one transaction with a lock timeout, MySQL / MariaDB drop and restore the foreign keys, SQLite rebuilds the table safely.</li>
+<li>With a loss of data a backup table <code>&lt;TABLE&gt;_BAK_yyyymmdd_hhmm</code> is made first.</li>
+<li>Run step by step or all; the script (with the code of all removed objects) is saved in <code>~/.datakrator/migrations</code> first; before the switch one button removes everything added.</li>
+</ul>
+
+<h2 id="fk">Foreign keys</h2>
+<ul>
+<li>A <b>new foreign key</b> on an existing table: the existing values are compared with the related table first. Rows without a pair are a decision – delete them, set the columns to NULL (only when they are not required) or stop; with all values paired, the script can check again right before adding the key.</li>
+<li>The type of a column of a foreign key cannot be changed alone (both columns need the same type): the program offers the structure of the related table, whose change carries the new type to the foreign key columns.</li>
+<li>After a change the open tabs of related tables and views are refreshed (not the ones with unsaved changes).</li>
+</ul>
+
+<h2 id="code">Views, procedures and other objects</h2>
+<ul>
+<li>Views, procedures, functions, triggers, packages: edit the code and <b>Apply</b> (<kbd>F9</kbd> / <kbd>Ctrl+S</kbd>) – <code>CREATE OR ALTER</code> / <code>CREATE OR REPLACE</code> / <code>ALTER</code> / <code>DROP + CREATE</code> as the database needs. Oracle shows the compile errors.</li>
+<li>A procedure has the tabs <b>Source</b> and <b>Parameters</b>: parameters are edited like columns (Firebird also domains, TYPE OF, NOT NULL, collation, defaults, descriptions).</li>
+<li>Sequences, domains, exceptions, synonyms, indexes: a form or the DDL.</li>
+<li><b>Editors</b> in the menu opens the editor of every kind of object: a list with search and <b>＋ New…</b>.</li>
+</ul>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>

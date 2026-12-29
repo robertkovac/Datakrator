@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A35B0"/><stop offset="1" stop-color="#1F1458"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F1EEFF"/><stop offset="1" stop-color="#CFC6F5"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.55" stop-color="#F4B940"/><stop offset="1" stop-color="#D98E1F"/></linearGradient>
+    <linearGradient id="goldh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D98E1F"/><stop offset="0.45" stop-color="#FFE08A"/><stop offset="1" stop-color="#D98E1F"/></linearGradient>
+    <radialGradient id="sphere" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EEEAFF"/><stop offset="1" stop-color="#BDB2F0"/></radialGradient>
+    <radialGradient id="goldr" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.6" stop-color="#F4B940"/><stop offset="1" stop-color="#D98E1F"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <g clip-path="url(#cyl)">
+    <path d="M252 548 V796 A260 74 0 0 0 772 796 V548 Z" fill="url(#body)"/>
+    <path d="M252 630 A260 74 0 0 0 772 630" fill="none" stroke="#2E2178" stroke-width="22"/>
+    <path d="M252 712 A260 74 0 0 0 772 712" fill="none" stroke="#2E2178" stroke-width="22"/>
+  </g>
+  <ellipse cx="512" cy="548" rx="260" ry="74" fill="#E6E0FF"/>
+  <path d="M322 522 L304 330 L410 418 L512 250 L614 418 L720 330 L702 522 Q512 562 322 522 Z" fill="url(#gold)" stroke="#B8730F" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M326 476 Q512 510 698 476" fill="none" stroke="#B8730F" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="304" cy="324" r="28" fill="#FFE08A" stroke="#B8730F" stroke-width="10"/>
+  <circle cx="512" cy="242" r="32" fill="#FFE08A" stroke="#B8730F" stroke-width="10"/>
+  <circle cx="720" cy="324" r="28" fill="#FFE08A" stroke="#B8730F" stroke-width="10"/>
+  <circle cx="512" cy="502" r="16" fill="#4A35B0"/>
+  <circle cx="424" cy="496" r="12" fill="#4A35B0"/>
+  <circle cx="600" cy="496" r="12" fill="#4A35B0"/>
+</svg>

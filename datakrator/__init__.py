@@ -1,0 +1,5 @@
+__version__ = "1.60.0"
+__app_name__ = "Datakrator"
+__author__ = "Robert Kovač"
+__copyright__ = "© 2026 Robert Kovač"
+__tagline__ = "Rule your data."

@@ -1,0 +1,376 @@
+# Datakrator – tested and built on the machines of GitHub for each version (the user guide: Samostojen program ▸
+# GitHub Actions). Five jobs; the first four run at the same time, the release waits for all of them:
+#
+#   tests    Linux with real servers: PostgreSQL 16, MariaDB 10.11 (containers), Firebird 3, 4 and 5 – the whole pytest
+#   windows  Datakrator.exe, the Firebird kit, the installer, the portable ZIP – each one tested on Windows
+#   linux    the AppImage and a tar.gz (built on Ubuntu 22.04: it runs on that and newer)
+#   macos    Datakrator.app in a .dmg (Apple Silicon)
+#   release  only for a tag v…: all the files and SHA256SUMS.txt on the Releases page (Help ▸ Check for updates)
+#   report   a failure → an issue "Build failed: <branch>" with the end of the logs; a later success closes it
+#
+#   git tag v1.57.0 && git push origin v1.57.0   → everything and the release
+#   Actions ▸ Build ▸ Run workflow                → everything without a release (the files under Artifacts)
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths: ["datakrator/**", "tests/**", "tools/**", ".github/workflows/build.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  PYTHON_VERSION: "3.12"
+  # the official packages of Firebird (github.com/FirebirdSQL/firebird/releases) – the kit of the Windows program
+  FB5_WIN: https://github.com/FirebirdSQL/firebird/releases/download/v5.0.4/Firebird-5.0.4.1812-0-windows-x64.zip
+  FB3_WIN: https://github.com/FirebirdSQL/firebird/releases/download/v3.0.14/Firebird-3.0.14.33856-0-x64.zip
+  FB25_EMBED: https://github.com/FirebirdSQL/firebird/releases/download/R2_5_9/Firebird-2.5.9.27139-0_x64_embed.zip
+  FB25_FULL: https://github.com/FirebirdSQL/firebird/releases/download/R2_5_9/Firebird-2.5.9.27139-0_x64.zip
+
+jobs:
+  # ------------------------------------------------------------------ tests with real database servers
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dbw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: dbw
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Python packages (without Qt – the tests of the Qt window need a screen)
+        run: |
+          grep -v -i "^PySide6" requirements.txt > /tmp/req.txt
+          python -m pip install --upgrade pip
+          python -m pip install -r /tmp/req.txt pytest
+      - name: Firebird 3 (Ubuntu), 4 and 5 (the official tarballs)
+        run: sudo bash tools/ci/setup-firebird-linux.sh
+      - name: The databases of PostgreSQL and MariaDB
+        run: python tools/ci/setup_test_dbs.py --root-password root
+      - name: pytest – all of it
+        run: python -m pytest -q -ra tests
+      - name: The logs of Firebird (when something failed)
+        if: failure()
+        run: |
+          sudo tail -n 50 /var/log/firebird/firebird3.0.log || true
+          tail -n 50 /tmp/fb4-*.log /tmp/fb5-*.log || true
+
+  # ------------------------------------------------------------------ Windows
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env:
+      HAS_CERT: ${{ secrets.WINDOWS_CERT_PFX != '' }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/packaging/requirements-desktop.txt
+
+      - name: The version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path datakrator/__init__.py -Pattern '__version__\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            throw "The tag ${{ github.ref_name }} is not the version of the program ($v) – change datakrator/__init__.py"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install what the build needs
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r tools/packaging/requirements-desktop.txt pytest
+
+      - name: Tests (those without database servers)
+        run: python -m pytest -q tests/test_desktop_unit.py tests/test_sqlparams.py tests/test_fb_ods.py
+
+      - name: Where the updates come from
+        shell: pwsh
+        run: '"UPDATE_REPO = `"${{ github.repository }}`"" | Set-Content -Encoding utf8 datakrator/_build.py'
+
+      - name: The Firebird kit (client 5 with the engines of Firebird 5 and 3; Firebird 2.5 for old files)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/fb | Out-Null
+          Invoke-WebRequest $env:FB5_WIN -OutFile build/fb/fb5.zip
+          Invoke-WebRequest $env:FB3_WIN -OutFile build/fb/fb3.zip
+          Invoke-WebRequest $env:FB25_EMBED -OutFile build/fb/fb25e.zip
+          Invoke-WebRequest $env:FB25_FULL -OutFile build/fb/fb25.zip
+          python tools/packaging/make_fbkit.py build/fb/fb5.zip build/fb/fb3.zip dist/firebird --fb25 build/fb/fb25e.zip build/fb/fb25.zip
+          # a database file made by Firebird 3 itself – the kit must open it without a server (Engine12)
+          Expand-Archive build/fb/fb3.zip -DestinationPath build/fb/fb3
+          python tools/ci/make_fdb.py build/fb/fb3 "$env:RUNNER_TEMP\made-by-fb3.fdb"
+          # and one made by Firebird 2.5 (its isql with the embedded engine of the kit) – the upgrade must take it
+          Copy-Item dist/firebird/fb25 build/fb/fb25iso -Recurse
+          Expand-Archive build/fb/fb25.zip -DestinationPath build/fb/fb25full
+          Copy-Item build/fb/fb25full/bin/isql.exe build/fb/fb25iso/
+          "CREATE DATABASE '$env:RUNNER_TEMP\made-by-fb25.fdb' USER 'SYSDBA' DEFAULT CHARACTER SET UTF8;`nCREATE TABLE T (ID INTEGER);`nCOMMIT;" |
+            Set-Content -Encoding ascii build/fb/make25.sql
+          $env:FIREBIRD = (Resolve-Path build/fb/fb25iso).Path
+          & build/fb/fb25iso/isql.exe -q -i build/fb/make25.sql
+          if (-not (Test-Path "$env:RUNNER_TEMP\made-by-fb25.fdb")) { throw "Firebird 2.5 did not make its file" }
+
+      - name: The program (PyInstaller)
+        run: |
+          python tools/packaging/make_version_info.py ${{ steps.ver.outputs.version }}
+          pyinstaller --noconfirm --clean tools/packaging/datakrator-desktop.spec
+
+      - name: Self-test of Datakrator.exe (with the kit)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Junction -Path dist\Datakrator\firebird -Target (Resolve-Path dist\firebird) | Out-Null
+          $env:DBW_SELFTEST_FDB = "$env:RUNNER_TEMP\made-by-fb3.fdb"
+          $env:DBW_SELFTEST_UPGRADE = "$env:RUNNER_TEMP\made-by-fb25.fdb;$env:RUNNER_TEMP\made-by-fb3.fdb"
+          $p = Start-Process -FilePath dist\Datakrator\Datakrator.exe -Wait -PassThru `
+               -ArgumentList "--selftest","--selftest-out","selftest.json","--selftest-require","firebird.driver,pyodbc,pymysql,psycopg2,oracledb,apsw,openpyxl,xlrd,webview"
+          Remove-Item dist\Datakrator\firebird
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { throw "The self-test failed (exit $($p.ExitCode))" }
+          $checks = (Get-Content selftest.json | ConvertFrom-Json).checks
+          $kit = $checks | Where-Object name -eq "firebird kit"
+          if (-not $kit.ok -or $kit.detail.'made-by-fb3.fdb' -notmatch "ODS 12.0") { throw "The kit did not open the file of Firebird 3" }
+          $up = $checks | Where-Object name -eq "firebird upgrade"
+          if (-not $up.ok -or $up.detail.'made-by-fb25.fdb' -notmatch "ODS 11.*ODS 13.1" -or $up.detail.'made-by-fb3.fdb' -notmatch "ODS 12.0.*ODS 13.1") {
+            throw "The upgrade of the files of Firebird 2.5 and 3 failed"
+          }
+
+      - name: Sign the program
+        if: env.HAS_CERT == 'true'
+        shell: pwsh
+        env:
+          DBW_SIGN_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX }}
+          DBW_SIGN_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: ./tools/packaging/sign.ps1 dist/Datakrator/Datakrator.exe
+
+      - name: Inno Setup (with the kit as a component)
+        shell: pwsh
+        run: |
+          # (Inno Setup is not on every Windows image of GitHub – Chocolatey installs it when it is missing)
+          function Find-Iscc { Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+                               Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+          $iscc = Find-Iscc
+          if (-not $iscc) { choco install innosetup -y --no-progress; $iscc = Find-Iscc }
+          if (-not $iscc) { throw "Inno Setup is not installed" }
+          & $iscc /DAppVersion=${{ steps.ver.outputs.version }} tools\packaging\datakrator.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - name: Sign the installer
+        if: env.HAS_CERT == 'true'
+        shell: pwsh
+        env:
+          DBW_SIGN_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX }}
+          DBW_SIGN_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: ./tools/packaging/sign.ps1 dist/Datakrator-Setup-${{ steps.ver.outputs.version }}.exe
+
+      - name: Test the installer (quietly, with and without the kit; self-test; uninstall)
+        shell: pwsh
+        run: |
+          $setup = "dist\Datakrator-Setup-${{ steps.ver.outputs.version }}.exe"
+          foreach ($case in @(@{name="full"; args=@(); kit=$true}, @{name="compact"; args=@("/TYPE=compact"); kit=$false})) {
+            $dir = "$env:RUNNER_TEMP\dbw-$($case.name)"
+            $p = Start-Process $setup -Wait -PassThru -ArgumentList (@("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=`"$dir`"") + $case.args)
+            if ($p.ExitCode -ne 0) { throw "The installer failed ($($case.name), exit $($p.ExitCode))" }
+            if ((Test-Path "$dir\firebird\fbclient.dll") -ne $case.kit) { throw "The Firebird kit: expected $($case.kit) ($($case.name))" }
+            $env:DBW_SELFTEST_FDB = $(if ($case.kit) { "$env:RUNNER_TEMP\made-by-fb3.fdb" } else { "" })
+            $p = Start-Process "$dir\Datakrator.exe" -Wait -PassThru -ArgumentList "--selftest","--selftest-out","$env:RUNNER_TEMP\$($case.name).json"
+            Get-Content "$env:RUNNER_TEMP\$($case.name).json"
+            if ($p.ExitCode -ne 0) { throw "The installed program ($($case.name)) failed its self-test" }
+            $p = Start-Process "$dir\unins000.exe" -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+            if ($p.ExitCode -ne 0) { throw "The uninstaller failed" }
+            Start-Sleep -Seconds 3
+            if (Test-Path "$dir\Datakrator.exe") { throw "The program is still there after the uninstall" }
+          }
+
+      - name: The portable ZIP (with the kit; its self-test)
+        shell: pwsh
+        run: |
+          python tools/packaging/make_portable.py --kit dist/firebird
+          $zip = "dist\Datakrator-${{ steps.ver.outputs.version }}-portable.zip"
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\portable"
+          $env:DBW_SELFTEST_FDB = "$env:RUNNER_TEMP\made-by-fb3.fdb"
+          $exe = "$env:RUNNER_TEMP\portable\Datakrator\Datakrator.exe"
+          $p = Start-Process $exe -Wait -PassThru -ArgumentList "--selftest","--selftest-out","$env:RUNNER_TEMP\portable.json"
+          Get-Content "$env:RUNNER_TEMP\portable.json"
+          if ($p.ExitCode -ne 0) { throw "The portable program failed its self-test" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\portable\Datakrator\data\logs")) { throw "The portable program did not keep its data next to it" }
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: |
+            dist/Datakrator-Setup-*.exe
+            dist/Datakrator-*-portable.zip
+            selftest.json
+          retention-days: 14
+
+  # ------------------------------------------------------------------ Linux
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      DBW_BUNDLE_QT: "1"          # (the window of the AppImage: Qt WebEngine)
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/packaging/requirements-desktop.txt
+      - name: Install what the build needs (and the libraries Qt WebEngine asks of the system)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libnss3 libxcomposite1 libxdamage1 \
+            libxrandr2 libxtst6 libxi6 libgbm1 libasound2 libxkbfile1 libxshmfence1 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libdbus-1-3 libfontconfig1
+          python -m pip install --upgrade pip
+          python -m pip install -r tools/packaging/requirements-desktop.txt
+      - name: Where the updates come from
+        run: echo "UPDATE_REPO = \"${{ github.repository }}\"" > datakrator/_build.py
+      - name: The program (PyInstaller), its self-test
+        run: |
+          pyinstaller --noconfirm --clean tools/packaging/datakrator-desktop.spec
+          dist/Datakrator/Datakrator --selftest --selftest-out selftest-linux.json --selftest-require firebird.driver,pymysql,psycopg2,oracledb,apsw,openpyxl,xlrd > /dev/null
+      - name: AppImage and tar.gz
+        run: bash tools/packaging/build-appimage.sh
+      - name: Self-test of the AppImage (and portable.txt next to it)
+        run: |
+          app=$(ls dist/*.AppImage)
+          APPIMAGE_EXTRACT_AND_RUN=1 "$app" --selftest --selftest-out appimage.json > /dev/null
+          touch dist/portable.txt
+          APPIMAGE_EXTRACT_AND_RUN=1 "$app" --selftest --selftest-out appimage-portable.json > /dev/null
+          python -c "import json,os; d=json.load(open('appimage-portable.json')); assert d['data']==os.path.abspath('dist/data'), d['data']"
+          rm -rf dist/portable.txt dist/data
+      - name: The window of the AppImage (Qt WebEngine, without a screen) and its self-update
+        run: |
+          python tools/ci/check_window.py dist/*.AppImage --expect pywebview
+          python tools/ci/check_appimage_update.py dist/*.AppImage
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux
+          path: |
+            dist/Datakrator-*.AppImage
+            dist/Datakrator-*-linux-*.tar.gz
+          retention-days: 14
+
+  # ------------------------------------------------------------------ macOS
+  macos:
+    runs-on: macos-14
+    timeout-minutes: 40
+    env:
+      HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: tools/packaging/requirements-desktop.txt
+      - name: Install what the build needs
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r tools/packaging/requirements-desktop.txt
+      - name: Where the updates come from
+        run: echo "UPDATE_REPO = \"${{ github.repository }}\"" > datakrator/_build.py
+      - name: The certificate (only with the secrets)
+        if: env.HAS_CERT == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/build.keychain-db"; pw=$(uuidgen)
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+          rm "$RUNNER_TEMP/cert.p12"
+          id=$(security find-identity -v -p codesigning "$kc" | awk -F'"' '/Developer ID Application/{print $2; exit}')
+          echo "MACOS_SIGN_IDENTITY=$id" >> "$GITHUB_ENV"
+      - name: The program, its self-test, the .dmg (signed and notarized with the secrets)
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: bash tools/packaging/build-macos.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: macos
+          path: dist/Datakrator-*.dmg
+          retention-days: 14
+
+  # ------------------------------------------------------------------ the release (a tag v…)
+  release:
+    if: github.ref_type == 'tag'
+    needs: [tests, windows, linux, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd out
+          sha256sum Datakrator-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: Datakrator ${{ needs.windows.outputs.version }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            out/Datakrator-*
+            out/SHA256SUMS.txt
+
+  # ------------------------------------------------------------------ a failure → an issue (not for pull requests)
+  report:
+    if: always() && github.event_name != 'pull_request'
+    needs: [tests, windows, linux, macos, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Open, comment or close the issue of this branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULT: >-
+            ${{ contains(needs.*.result, 'failure') && 'failure'
+             || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}
+        run: python3 tools/ci/report_failure.py --result "$RESULT"

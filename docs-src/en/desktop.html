@@ -1,0 +1,99 @@
+<h1>Datakrator as a program of its own</h1>
+<p class="lead">The web version in a window of the operating system: no browser, no address bar, no console. The server of the program runs hidden inside it – only on this computer (<code>127.0.0.1</code>), protected by a secret token – and ends when the window is closed.</p>
+
+<h2 id="start">Starting it</h2>
+<ul>
+<li><b>Installed:</b> the start menu or the desktop ▸ <b>Datakrator</b> (the installer <code>Datakrator-Setup-….exe</code>).</li>
+<li><b>From the source:</b> <code>python -m datakrator.desktop</code> (<code>run-desktop.sh</code> / <code>.bat</code>); it needs <code>pip install pywebview</code>.</li>
+<li><b>Only one copy runs:</b> starting it again brings the open window to the front (also a minimized one, and also in the Edge mode).</li>
+<li><b>Portable:</b> <code>Datakrator-…-portable.zip</code> – unpack and start, no installation (<a href="#portable">below</a>).</li>
+</ul>
+
+<h2 id="window">The window</h2>
+<p>The window is the web view of the system: <b>Microsoft Edge WebView2</b> on Windows (part of Windows 11 and of almost every Windows 10), WebKit on macOS, GTK WebKit on Linux. The program is small because it does not bring a browser of its own.</p>
+<ul>
+<li><b>Tabs in windows of their own</b> (<i>Open in a new window</i>, a tab pulled out of the strip, <b>⇤</b>, <i>Window ▸ Other windows</i>, <i>Merge all windows into this one</i>) are windows of the program. They open again at the next start where they were.</li>
+<li><b>The main window</b> opens where it was and as big as it was.</li>
+<li><b>Dialogs of the system:</b> <i>Browse…</i> for files and folders and saving a download (an export, a SQL file) use the dialogs of Windows. A file that another program has open is not saved over.</li>
+<li><b>The settings of the pages</b> (export, language of the guide …) are kept between starts. They are in <code>~/.datakrator/webview</code>; the program keeps the same port for that (<code>~/.datakrator/desktop-port</code>).</li>
+<li><b>The user guide</b> (<i>Help ▸ User guide</i>, <i>Open in its own window</i> in the help) opens in a window of the program; links to other web sites open in the browser.</li>
+</ul>
+
+<h2 id="appmode">Without WebView2: Edge in app mode</h2>
+<p>When the web view of the system is missing, the program opens itself in <b>Edge</b> (or Chrome, Chromium) without its toolbars and with a profile of its own (<code>~/.datakrator/appmode-profile</code>). It also ends when that window is closed. The start menu also has <b>Datakrator (Edge mode)</b> for that (<code>--shell appmode</code>). In this mode the window shows the icon of Edge on the taskbar, and the windows of tabs are windows of Edge.</p>
+
+<h2 id="trouble">When something goes wrong</h2>
+<ul>
+<li><b>The log:</b> <code>~/.datakrator/logs/desktop.log</code> (the program has no console; the portable one: <code>data\logs</code>). <i>Help ▸ About</i> shows the path and what is missing.</li>
+<li><b>The developer tools</b> of the window: start it with <code>--debug</code>.</li>
+<li><b>No window opens:</b> install the <i>Microsoft Edge WebView2 Runtime</i> (the installer offers it) or Edge / Chrome.</li>
+<li><b>Firebird</b>: the installer brings the <a href="connections.html#fbkit">Firebird kit</a> (a component – files of Firebird 3, 4 and 5 also without a server); a file that does not open is explained in words (<a href="connections.html#ods">ODS</a>). <b>MS SQL / Access</b> need the ODBC driver of Windows – it is not part of the program.</li>
+</ul>
+
+<h2 id="build">Building the program and its installer</h2>
+<p>On Windows, in the folder of the project: <code>tools\packaging\build-windows.bat</code> – a virtual environment, the packages of <code>requirements-desktop.txt</code>, <b>PyInstaller</b> (a folder <code>dist\Datakrator</code> with <code>Datakrator.exe</code>, without a console), the <b>Firebird kit</b> (<code>make_fbkit.py</code>, from the official ZIPs; <code>DBW_NO_FBKIT=1</code> without it) and <b>Inno Setup</b> (<code>dist\Datakrator-Setup-<i>version</i>.exe</code>: for all users or only for me, shortcuts, removal; the data in <code>~/.datakrator</code> stays). With <code>MicrosoftEdgeWebview2Setup.exe</code> of Microsoft in <code>tools\packaging</code>, the installer installs WebView2 when it is missing. On Linux: <code>tools/packaging/build-linux.sh</code> and <code>build-appimage.sh</code>; on a Mac <code>tools/packaging/build-macos.sh</code>. What to try by hand on Windows: <code>tools/packaging/MANUAL-TESTS.md</code>.</p>
+
+<h2 id="about">Help ▸ About: what the program has and what is missing</h2>
+<p><i>Help ▸ About Datakrator</i> shows the logo and the author of the program (<b>Robert Kovač</b>) at the top, below them the version, the kind of the program (installed, portable, from the source) and its window, and <b>where its data and its log are</b>. Below is the list of what the databases need:</p>
+<ul>
+<li><b>Python modules</b> – the drivers inside the program (Firebird, MS SQL, MySQL, PostgreSQL, Oracle, Excel …). A missing one is needed only for that database; from the source code the list says what to install (<code>pip install …</code>).</li>
+<li><b>This computer</b> – what the program can not bring along: the <b>client library of Firebird</b> (<code>fbclient.dll</code>) and the <b>Firebird kit</b> of the program with what it opens without a server, the <b>ODBC driver for SQL Server</b>, the <b>ODBC driver for MS Access</b> (part of the Microsoft 365 Access Runtime) and on Windows the <b>WebView2</b> web view. A missing one has the link <b>Download…</b> to the page of its maker.</li>
+</ul>
+<p><b>Copy the report</b> puts all of it into the clipboard as text – paste it into a message when you ask for help.</p>
+
+<h2 id="name">From DB Workbench to Datakrator</h2>
+<p>Up to 1.59 the program was called <i>DB Workbench</i>. From 1.60 it is <b>Datakrator</b> – with a new icon (a sceptre whose head is a stack of database disks) and the line <i>Rule your data</i>. What that means when you update:</p>
+<ul>
+<li><b>Windows, installed:</b> the program is now <code>Datakrator.exe</code>. An update from the program (or the new installer) removes the old <code>DBWorkbench.exe</code> and the old <i>DB Workbench</i> shortcuts and makes new ones; the folder of the installation stays where it was (e.g. <code>C:\Program Files\DB Workbench</code>), and after a quiet update the program opens again by itself. In the list of installed programs it is <i>Datakrator</i> from now on.</li>
+<li><b>Portable:</b> the new folder is <code>Datakrator</code> with <code>Datakrator.exe</code>; move the folder <code>data</code> over from the old one.</li>
+<li><b>Linux (AppImage):</b> an update replaces the file you use and keeps its name; a new one is <code>Datakrator-…-x86_64.AppImage</code>.</li>
+<li><b>macOS:</b> <code>Datakrator.app</code> in <code>Datakrator-…-macos-….dmg</code>.</li>
+<li><b>Your data comes along:</b> the data folder is now <code>~/.datakrator</code> (on Windows <code>%USERPROFILE%\.datakrator</code>). The first time Datakrator starts it <b>copies</b> the old folder <code>~/.dbworkbench</code> there: connections, workspaces, settings, the settings of the pages in the window, trace baselines, migration scripts (without the logs and caches). The old folder stays as it was – an older version still finds its data; delete it when you no longer need it (the new folder has a note <code>MIGRATED.txt</code>). Passwords in the system keyring are copied to the new name when they are first used. The portable program keeps its data in the folder <code>data</code> as before.</li>
+<li><b>The source code:</b> the folder of the project and the Python package are called <code>datakrator</code> – start it with <code>python -m datakrator.desktop</code>, <code>python -m datakrator.web</code>, <code>python -m datakrator.window</code> (the scripts <code>run-*.sh</code> / <code>.bat</code> are updated); the build: <code>tools/packaging/datakrator-desktop.spec</code> and <code>datakrator.iss</code>.</li>
+</ul>
+
+<h2 id="updates">Updates</h2>
+<p><i>Help ▸ Check for updates…</i> looks for the newest version on the <b>Releases</b> page of the program on GitHub. When there is one, it shows what is new and:</p>
+<ul>
+<li><b>Download and install</b> (the installed program on Windows) – downloads the installer into the data folder (<code>updates</code>), checks it against <code>SHA256SUMS.txt</code> of the release (a file that differs is removed), starts it quietly and closes the program; the installer replaces the program and starts it again. Your connections, workspace and settings stay.</li>
+<li><b>Download</b> (the portable program) – the new ZIP goes into <code>data\updates</code>; unpack it over the folder of the program (the folder <code>data</code> stays).</li>
+<li><b>Download and install</b> (the AppImage on Linux, also a portable one) – the new AppImage is downloaded next to the old one, checked, put in its place under <b>the same name</b> (menu entries and shortcuts keep working) and started; the old copy closes first (<code>--wait-pid</code>). When its folder can not be written, the new file only goes into the data folder.</li>
+<li><b>Release page</b> – the page of the release in the browser.</li>
+</ul>
+<p>The program also checks by itself, at most once a day when it starts, and says something only when there is a new version (<b>Skip this version</b> silences it for that one). <i>File ▸ Settings ▸ General ▸ Updates</i>: switch it off, or set another GitHub repository (<code>owner/name</code>) – the built program knows the repository it was built from.</p>
+
+<h2 id="portable">The portable program (without installation)</h2>
+<p><code>Datakrator-<i>version</i>-portable.zip</code> is the same program in a ZIP. Unpack it anywhere – a USB stick, <i>Documents</i> – and start <code>Datakrator.exe</code>. Nothing is installed and nothing is written outside its folder:</p>
+<ul>
+<li>the file <b><code>portable.txt</code></b> next to the program makes it portable: its data (connections, workspace, settings, logs, the profile of its window) are in the folder <b><code>data</code></b> next to it, not in <code>%USERPROFILE%\.datakrator</code>;</li>
+<li>another folder: the line <code>data=…</code> in <code>portable.txt</code> (relative to the program or a full path); without <code>portable.txt</code> the program keeps its data like the installed one;</li>
+<li>saved passwords stay with the connections (not in the safe of Windows) – keep the folder where only you can read it;</li>
+<li>a folder you can not write to (e.g. <i>Program Files</i>): the program says so and does not start – copy it elsewhere.</li>
+</ul>
+<p>From the source code: <code>python -m datakrator.desktop --portable</code>, or set <code>DBW_HOME</code> to a folder of your choice.</p>
+
+<h2 id="ci">Built and tested by GitHub Actions</h2>
+<p>The file <code>.github/workflows/build.yml</code> runs on the machines of GitHub for every version, in six jobs – the first four at the same time:</p>
+<ol>
+<li><b>tests</b> (Linux) – the whole pytest against <b>real servers</b>: PostgreSQL 16 and MariaDB 10.11 (containers), Firebird 3 (Ubuntu), Firebird 4 and 5 (the official tarballs) – including which Firebird opens which file (ODS) and the Firebird kit (<code>tools/ci/</code> prepares them);</li>
+<li><b>windows</b> – the tests without servers; the <b>Firebird kit</b> from the official ZIPs of Firebird 5 and 3; <code>Datakrator.exe</code> and its <b>self-test</b> (<code>--selftest</code>: the server, the pages, all the drivers – and the kit: a new database without a server and a file made by Firebird 3 itself – and the upgrade of files made by Firebird 2.5 and 3 to ODS 13.1); <b>Inno Setup</b>, installed quietly twice (full – with the kit – and only the program), each time tested and uninstalled; the <b>portable ZIP</b>, unpacked and tested;</li>
+<li><b>linux</b> (Ubuntu 22.04 – the AppImage runs on that and newer) – the <b>AppImage</b> (with its Qt window) and a <code>tar.gz</code>, the self-test of both, also with <code>portable.txt</code> next to the AppImage; then the AppImage is started without a screen: its window must show the page (<code>tools/ci/check_window.py</code>), and it must <b>update itself</b> from a GitHub of the test (<code>check_appimage_update.py</code>);</li>
+<li><b>macos</b> (Apple Silicon) – <code>Datakrator.app</code> in a <b>.dmg</b>, its self-test; signed and notarized with the secrets below;</li>
+<li><b>report</b> – when something failed (not for pull requests): an issue <i>Build failed: &lt;branch&gt;</i> with the failed jobs and steps and the end of their logs – a comment when it is open already; a later success on that branch closes it (<code>tools/ci/report_failure.py</code>);</li>
+<li><b>release</b> – only for a tag <code>v1.57.0</code> and only when all four succeeded: the installer, the portable ZIP, the AppImage, the tar.gz, the .dmg and <code>SHA256SUMS.txt</code> on the <b>Releases</b> page – that is what <i>Check for updates</i> finds (on each system its own file).</li>
+</ol>
+<p>A new version: change <code>datakrator/__init__.py</code>, then <code>git tag v1.57.0</code> and <code>git push origin v1.57.0</code>. The tag must match the version, else the run stops. <i>Actions ▸ Build ▸ Run workflow</i> builds and tests without a release; a pull request runs it too.</p>
+<p><b>The programs on Linux and macOS.</b> macOS: the window is WKWebView of the system. Linux: the AppImage has its <b>own window – Qt WebEngine</b> (only the parts of Qt the window needs: the build leaves out QML, 3D, Multimedia …); where Ubuntu (23.10+) does not let Chromium use its sandbox for programs without an AppArmor profile, the window runs without it (it shows only the pages of this program) and the log says so. When Qt can not start, Edge / Chrome / Chromium in app mode takes over. The AppImage: <code>chmod +x</code> and start; <code>portable.txt</code> next to the <code>.AppImage</code> file keeps the data in <code>data</code> next to it. Unsigned on macOS: the first time <i>right click ▸ Open</i>.</p>
+
+<h2 id="dependabot">Dependabot: newer versions, tested</h2>
+<p><code>.github/dependabot.yml</code> looks every Monday for newer versions of the <b>GitHub actions</b> of the workflow and of the <b>Python packages of the built program</b> (<code>tools/packaging/requirements-desktop.txt</code> – exact versions, so every build is the same) and opens a pull request – minor versions together, a new major one alone. The workflow tests the pull request on all three systems; merge it when it is green. <code>requirements.txt</code> (running from source) has only lower bounds; the tests job installs the newest versions anyway and so says when a new one breaks something.</p>
+
+<h2 id="signing">Signing (SmartScreen)</h2>
+<p>An unsigned program gets the blue warning of <b>Windows SmartScreen</b> (“Windows protected your PC”, <i>More info ▸ Run anyway</i>). A signed one shows its publisher; the warning goes away when the certificate (or the file) has earned a reputation with Microsoft – at once with an EV certificate, after some downloads with an ordinary one.</p>
+<ul>
+<li><b>A certificate (.pfx):</b> in the repository, <i>Settings ▸ Secrets and variables ▸ Actions</i>, add <code>WINDOWS_CERT_PFX</code> (the .pfx in Base64: <code>[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))</code>) and <code>WINDOWS_CERT_PASSWORD</code>. The workflow then signs <code>Datakrator.exe</code> and the installer (<code>tools/packaging/sign.ps1</code>: <code>signtool</code>, SHA-256, a time stamp). Without them it builds unsigned.</li>
+<li><b>By hand:</b> <code>set DBW_SIGN_PFX=C:\path\cert.pfx</code> and <code>set DBW_SIGN_PASSWORD=…</code> before <code>build-windows.bat</code>.</li>
+<li><b>Azure Artifact Signing</b> (formerly Trusted Signing) – a certificate in the cloud of Microsoft without a .pfx; it has its own GitHub action that can take the place of the two signing steps.</li>
+<li>The uninstaller of Inno Setup stays unsigned (it is made while the installer is built).</li>
+<li><b>macOS</b>: the secrets <code>MACOS_CERT_P12</code> (a <i>Developer ID Application</i> certificate, .p12 in Base64) and <code>MACOS_CERT_PASSWORD</code> sign the .app and the .dmg; with <code>APPLE_ID</code>, <code>APPLE_TEAM_ID</code> and <code>APPLE_APP_PASSWORD</code> (an app-specific password) the .dmg is also notarized by Apple – then it opens without a warning. It needs the Apple Developer Program.</li>
+</ul>

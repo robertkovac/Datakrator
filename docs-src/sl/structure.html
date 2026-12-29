@@ -1,0 +1,37 @@
+<h1>Struktura tabel in objektov</h1>
+<p class="lead">Stolpci, ključi, indeksi, omejitve in prožilci tabele, koda pogledov in procedur – spremembe se zberejo in pred izvedbo pokažejo kot SQL. Spremembe, ki jih baza z enim ALTER-jem ne zmore, dobijo postopek v korakih.</p>
+
+<h2 id="stolpci">Stolpci</h2>
+<figure><img src="../img/structure-columns.jpg" alt="Struktura"><figcaption>Zavihek Structure tabele.</figcaption></figure>
+<ul>
+<li>Zavihek <b>Structure</b> tabele, podzavihek <b>Columns</b>: # · ▲▼ · PK · Identity · Name · Type · Length · Scale · Not null · Default · Computed by · (Firebird: Character set, Collation) · Description.</li>
+<li>Dodajanje, preimenovanje, sprememba, brisanje (⊖, razveljavitev z ↶) in vrstni red stolpcev. <b>Default ▾</b> ponudi kontekstne spremenljivke in funkcije, primerne za tip (<code>CURRENT_DATE</code>, <code>'NOW'</code>, <code>CURRENT_USER</code> …).</li>
+<li><b>Computed by</b> in pogoji CHECK imajo večji urejevalnik (…) z dopolnjevanjem in gumbom <b>Validate</b>, ki izraz preveri v bazi, ne da bi kaj prebral ali spremenil.</li>
+<li>Ostali podzavihki: <b>Indexes</b>, <b>Foreign keys</b>, <b>Constraints</b> (UNIQUE, CHECK – kjer baza podpira njihovo urejanje, npr. Firebird), <b>Triggers</b>, <b>References</b> (kdo se sklicuje na to tabelo) in <b>DDL (changes)</b> – skripta še neuveljavljenih sprememb.</li>
+<li><b>Apply changes…</b> pokaže skripto za bazo (lahko jo urediš) in jo izvede. Nova tabela (desni klik na Tables ▸ New table…) ima enake zavihke; tuji ključi gredo v <code>CREATE TABLE</code>.</li>
+</ul>
+
+<h2 id="koraki">Spremembe v korakih</h2>
+<figure><img src="../img/structure-steps.jpg" alt="Spremembe v korakih"><figcaption>Najdene predolge vrednosti: kaj naj se z njimi zgodi, je odločitev.</figcaption></figure>
+<p>Pred uveljavitvijo program preveri, ali baza spremembe sprejme z enim ALTER-jem. Če jih ne (krajši VARCHAR, drug tip ali merilo, tip ključnega stolpca, preimenovanje ali brisanje stolpca, ki ga uporabljajo pogled, prožilec, procedura ali izračunan stolpec, NOT NULL nad NULL-i …), namesto tega pripravi celoten postopek – viden že v <b>DDL (changes)</b>:</p>
+<ul>
+<li><b>Ugotovitve s podatki</b>: koliko vrstic je predolgih, izven obsega ali jih ni mogoče pretvoriti, z vzorcem in gumbom za prikaz vseh v SQL urejevalniku. Izbereš: ustavi (podatke popravim sam), skrajšaj, nastavi NULL, vpiši vrednost.</li>
+<li>Firebird med uporabo baze: nov stolpec, ki ga sproti usklajuje prožilec, kopiranje v paketih s commitom po vsakem, preverjanje, kratek preklop in ponovna izdelava odvisnih objektov. PostgreSQL in SQL Server to naredita v eni transakciji s časovno omejitvijo zaklepanja, MySQL / MariaDB odstrani in obnovi tuje ključe, SQLite tabelo varno prezida.</li>
+<li>Pri izgubi podatkov se najprej naredi varnostna tabela <code>&lt;TABELA&gt;_BAK_llllmmdd_uumm</code>.</li>
+<li>Izvajanje korak za korakom ali v celoti; skripta (z izvorno kodo vseh odstranjenih objektov) se najprej shrani v <code>~/.datakrator/migrations</code>; pred preklopom en gumb odstrani vse dodano.</li>
+</ul>
+
+<h2 id="fk">Tuji ključi</h2>
+<ul>
+<li><b>Nov tuji ključ</b> na obstoječi tabeli: obstoječe vrednosti se najprej primerjajo s povezano tabelo. Vrstice brez para so odločitev – izbriši jih, nastavi stolpce na NULL (le če niso obvezni) ali ustavi; če imajo vse vrednosti par, lahko skripta tik pred dodajanjem ključa preveri še enkrat.</li>
+<li>Tipa stolpca tujega ključa ni mogoče spremeniti samega (oba stolpca morata imeti enak tip): program ponudi strukturo povezane tabele, katere sprememba prenese nov tip na stolpce tujih ključev.</li>
+<li>Po spremembi se osvežijo odprti zavihki povezanih tabel in pogledov (ne tisti z neshranjenimi spremembami).</li>
+</ul>
+
+<h2 id="koda">Pogledi, procedure in drugi objekti</h2>
+<ul>
+<li>Pogledi, procedure, funkcije, prožilci, paketi: urejanje kode in <b>Apply</b> (<kbd>F9</kbd> / <kbd>Ctrl+S</kbd>) – <code>CREATE OR ALTER</code> / <code>CREATE OR REPLACE</code> / <code>ALTER</code> / <code>DROP + CREATE</code>, kot zahteva baza. Oracle pokaže napake prevajanja.</li>
+<li>Procedura ima zavihka <b>Source</b> in <b>Parameters</b>: parametre urejaš kot stolpce (Firebird tudi domene, TYPE OF, NOT NULL, collation, privzete vrednosti, opise).</li>
+<li>Sekvence, domene, izjeme, sinonimi, indeksi: obrazec ali DDL.</li>
+<li><b>Editors</b> v meniju odpre urejevalnik vsake vrste objektov: seznam z iskanjem in <b>＋ New…</b>.</li>
+</ul>

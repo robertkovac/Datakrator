@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A35B0"/><stop offset="1" stop-color="#1F1458"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F1EEFF"/><stop offset="1" stop-color="#CFC6F5"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.55" stop-color="#F4B940"/><stop offset="1" stop-color="#D98E1F"/></linearGradient>
+    <linearGradient id="goldh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D98E1F"/><stop offset="0.45" stop-color="#FFE08A"/><stop offset="1" stop-color="#D98E1F"/></linearGradient>
+    <radialGradient id="sphere" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EEEAFF"/><stop offset="1" stop-color="#BDB2F0"/></radialGradient>
+    <radialGradient id="goldr" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFE08A"/><stop offset="0.6" stop-color="#F4B940"/><stop offset="1" stop-color="#D98E1F"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect x="474" y="455" width="76" height="430" rx="38" fill="url(#goldh)" stroke="#B8730F" stroke-width="10"/>
+  <rect x="452" y="700" width="120" height="34" rx="17" fill="url(#goldh)" stroke="#B8730F" stroke-width="10"/>
+  <rect x="452" y="776" width="120" height="34" rx="17" fill="url(#goldh)" stroke="#B8730F" stroke-width="10"/>
+  <circle cx="512" cy="900" r="46" fill="url(#goldr)" stroke="#B8730F" stroke-width="10"/>
+  <ellipse cx="512" cy="462" rx="128" ry="38" fill="url(#gold)" stroke="#B8730F" stroke-width="10"/>
+  <clipPath id="c1"><path d="M340 268 V448 A172 50 0 0 0 684 448 V268 Z"/></clipPath><g clip-path="url(#c1)"><path d="M340 268 V448 A172 50 0 0 0 684 448 V268 Z" fill="url(#body)"/><path d="M340 328.0 A172 50 0 0 0 684 328.0" fill="none" stroke="#2E2178" stroke-width="14.6"/><path d="M340 388.0 A172 50 0 0 0 684 388.0" fill="none" stroke="#2E2178" stroke-width="14.6"/></g><ellipse cx="512" cy="268" rx="172" ry="50" fill="#E6E0FF"/>
+  <ellipse cx="512" cy="268" rx="172" ry="50" fill="none" stroke="#B8730F" stroke-width="12"/>
+  <ellipse cx="512" cy="232" rx="44" ry="14" fill="url(#gold)" stroke="#B8730F" stroke-width="8"/>
+  <path d="M512 92 L550 170 L512 222 L474 170 Z" fill="url(#gold)" stroke="#B8730F" stroke-width="10" stroke-linejoin="round"/>
+</svg>

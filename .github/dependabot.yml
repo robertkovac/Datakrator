@@ -1,0 +1,36 @@
+# Datakrator – Dependabot: once a week it looks for newer versions and opens a pull request for them; the workflow
+# Build then tests the change on Linux (with the servers), Windows and macOS before anything is merged.
+#   github-actions  the actions of .github/workflows (actions/checkout, setup-python, upload-artifact …)
+#   pip             the exact versions of the built program (tools/packaging/requirements-desktop.txt); requirements.txt
+#                   (running from source) has only lower bounds (>=) – there is nothing to raise, the tests job of the
+#                   workflow installs the newest versions anyway and so reports a new version that breaks something
+# Minor and patch versions come together in one pull request per kind; a new major version comes alone.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Ljubljana
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: pip
+    directory: /tools/packaging
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Ljubljana
+    groups:
+      build-minor:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "build"
+    open-pull-requests-limit: 5

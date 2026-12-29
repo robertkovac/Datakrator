@@ -1,0 +1,16 @@
+# Uporabniški vmesnik: namizna različica in lastno okno (python -m datakrator.window, vsebuje Qt WebEngine)
+PySide6>=6.5
+# Samostojen program (python -m datakrator.desktop): spletna različica v oknu sistema (WebView2 / WebKit)
+pywebview>=6.2
+
+# Gonilniki – namestite tiste, ki jih potrebujete
+firebird-driver>=1.10      # Firebird 3/4/5  (za Firebird 2.5 uporabite: fdb)
+pyodbc>=5.0                # MS SQL Server, MS Access, splošni ODBC
+pymysql>=1.1               # MySQL / MariaDB
+psycopg2-binary>=2.9       # PostgreSQL   (ali: psycopg[binary])
+oracledb>=2.0              # Oracle (thin način, brez Oracle clienta)
+apsw>=3.45                 # Cross-database povezava (en SQL čez tabele več baz)
+openpyxl>=3.1              # pisanje v Excelove zvezke (Allow changes); branje .xlsx / .ods program opravi sam
+xlrd>=2.0                  # neobvezno: stari Excelovi zvezki (.xls)
+# keyring                  # neobvezno: varno shranjevanje gesel
+# dBase/FoxPro, SQLite in mape CSV ne potrebujejo dodatnih paketov

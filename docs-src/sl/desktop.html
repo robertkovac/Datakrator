@@ -1,0 +1,99 @@
+<h1>Datakrator kot samostojen program</h1>
+<p class="lead">Spletna različica v oknu operacijskega sistema: brez brskalnika, brez naslovne vrstice, brez konzole. Strežnik programa teče skrit v njem – samo na tem računalniku (<code>127.0.0.1</code>), zaščiten s skrivnim žetonom – in se ustavi, ko zapreš okno.</p>
+
+<h2 id="zagon">Zagon</h2>
+<ul>
+<li><b>Nameščen:</b> meni Start ali namizje ▸ <b>Datakrator</b> (namestitveni program <code>Datakrator-Setup-….exe</code>).</li>
+<li><b>Iz izvorne kode:</b> <code>python -m datakrator.desktop</code> (<code>run-desktop.sh</code> / <code>.bat</code>); potrebuje <code>pip install pywebview</code>.</li>
+<li><b>Teče le en primerek:</b> ponoven zagon prinese odprto okno v ospredje (tudi pomanjšano in tudi v načinu Edge).</li>
+<li><b>Prenosni:</b> <code>Datakrator-…-portable.zip</code> – razpakirajte in zaženite, brez namestitve (<a href="#portable">spodaj</a>).</li>
+</ul>
+
+<h2 id="okno">Okno</h2>
+<p>Okno je spletni pogon sistema: <b>Microsoft Edge WebView2</b> na Windows (del Windows 11 in skoraj vseh Windows 10), WebKit na macOS, GTK WebKit na Linuxu. Program je majhen, ker ne prinaša svojega brskalnika.</p>
+<ul>
+<li><b>Zavihki v lastnih oknih</b> (<i>Open in a new window</i>, zavihek, izvlečen iz vrstice, <b>⇤</b>, <i>Window ▸ Other windows</i>, <i>Merge all windows into this one</i>) so okna programa. Ob naslednjem zagonu se spet odprejo tam, kjer so bila.</li>
+<li><b>Glavno okno</b> se odpre tam, kjer je bilo, in enako veliko.</li>
+<li><b>Pogovorna okna sistema:</b> <i>Browse…</i> za datoteke in mape ter shranjevanje prenosa (izvoz, datoteka SQL) uporabljajo okna Windows. Čez datoteko, ki jo ima odprto drug program, se ne shrani.</li>
+<li><b>Nastavitve strani</b> (izvoz, jezik navodil …) ostanejo med zagoni. Hranijo se v <code>~/.datakrator/webview</code>; program zato uporablja vedno ista vrata (<code>~/.datakrator/desktop-port</code>).</li>
+<li><b>Navodila</b> (<i>Help ▸ User guide</i>, <i>Open in its own window</i> v pomoči) se odprejo v oknu programa; povezave na druge spletne strani se odprejo v brskalniku.</li>
+</ul>
+
+<h2 id="edge">Brez WebView2: Edge v načinu aplikacije</h2>
+<p>Ko spletnega pogona sistema ni, se program odpre v <b>Edge</b> (ali Chrome, Chromium) brez orodnih vrstic in z lastnim profilom (<code>~/.datakrator/appmode-profile</code>). Tudi tako se ustavi, ko zapreš okno. Za to je v meniju Start tudi <b>Datakrator (način Edge)</b> (<code>--shell appmode</code>). V tem načinu ima okno v opravilni vrstici ikono Edge, okna zavihkov pa so okna Edge.</p>
+
+<h2 id="tezave">Ko kaj ne gre</h2>
+<ul>
+<li><b>Dnevnik:</b> <code>~/.datakrator/logs/desktop.log</code> (program nima konzole; prenosni: <code>data\logs</code>). <i>Help ▸ About</i> pokaže pot in kaj manjka.</li>
+<li><b>Orodja za razvijalce</b> v oknu: zagon z <code>--debug</code>.</li>
+<li><b>Okno se ne odpre:</b> namesti <i>Microsoft Edge WebView2 Runtime</i> (ponudi ga namestitveni program) ali Edge / Chrome.</li>
+<li><b>Firebird</b>: namestitveni program prinese <a href="connections.html#fbkit">Firebird komplet</a> (komponenta – datoteke Firebirda 3, 4 in 5 tudi brez strežnika); datoteko, ki se ne odpre, program razloži z besedami (<a href="connections.html#ods">ODS</a>). <b>MS SQL / Access</b> potrebujeta gonilnik ODBC sistema Windows – ni del programa.</li>
+</ul>
+
+<h2 id="gradnja">Gradnja programa in namestitvenega programa</h2>
+<p>Na Windows, v mapi projekta: <code>tools\packaging\build-windows.bat</code> – navidezno okolje, paketi iz <code>requirements-desktop.txt</code>, <b>PyInstaller</b> (mapa <code>dist\Datakrator</code> z <code>Datakrator.exe</code>, brez konzole), <b>Firebird komplet</b> (<code>make_fbkit.py</code>, iz uradnih ZIP-ov; <code>DBW_NO_FBKIT=1</code> brez njega) in <b>Inno Setup</b> (<code>dist\Datakrator-Setup-<i>različica</i>.exe</code>: za vse uporabnike ali samo zame, bližnjice, odstranitev; podatki v <code>~/.datakrator</code> ostanejo). Z Microsoftovim <code>MicrosoftEdgeWebview2Setup.exe</code> v <code>tools\packaging</code> namestitveni program namesti WebView2, kadar manjka. Na Linuxu: <code>tools/packaging/build-linux.sh</code> in <code>build-appimage.sh</code>; na Macu <code>tools/packaging/build-macos.sh</code>. Kaj preizkusiti ročno na Windows: <code>tools/packaging/MANUAL-TESTS.md</code>.</p>
+
+<h2 id="about">Pomoč ▸ O programu: kaj program ima in kaj manjka</h2>
+<p><i>Help ▸ About Datakrator</i> na vrhu pokaže logotip in avtorja programa (<b>Robert Kovač</b>), pod njim različico, vrsto programa (nameščen, prenosni, iz izvorne kode) in njegovo okno ter <b>kje so njegovi podatki in dnevnik</b>. Spodaj je seznam tega, kar potrebujejo baze:</p>
+<ul>
+<li><b>Moduli Pythona</b> – gonilniki v programu (Firebird, MS SQL, MySQL, PostgreSQL, Oracle, Excel …). Manjkajoči je potreben samo za tisto bazo; pri izvorni kodi seznam pove, kaj namestiti (<code>pip install …</code>).</li>
+<li><b>Ta računalnik</b> – tisto, česar program ne more prinesti s seboj: <b>odjemalska knjižnica Firebirda</b> (<code>fbclient.dll</code>) in <b>Firebird komplet</b> programa s tem, kar odpre brez strežnika, <b>gonilnik ODBC za SQL Server</b>, <b>gonilnik ODBC za MS Access</b> (del Microsoft 365 Access Runtime) in na Windows spletni pogled <b>WebView2</b>. Pri manjkajočem je povezava <b>Download…</b> na stran izdelovalca.</li>
+</ul>
+<p><b>Copy the report</b> vse to kopira v odložišče kot besedilo – prilepite ga v sporočilo, ko prosite za pomoč.</p>
+
+<h2 id="ime">Od DB Workbencha do Datakratorja</h2>
+<p>Do različice 1.59 se je program imenoval <i>DB Workbench</i>. Od 1.60 je <b>Datakrator</b> – z novo ikono (žezlo, katerega glava je sklad podatkovnih diskov) in sloganom <i>Vladajte svojim podatkom</i>. Kaj to pomeni pri nadgradnji:</p>
+<ul>
+<li><b>Windows, nameščen program:</b> program je zdaj <code>Datakrator.exe</code>. Posodobitev iz programa (ali novi namestitveni program) pobriše stari <code>DBWorkbench.exe</code> in stare bližnjice <i>DB Workbench</i> ter naredi nove; mapa namestitve ostane, kjer je bila (npr. <code>C:\Program Files\DB Workbench</code>), in program se po tihi posodobitvi sam znova odpre. Na seznamu nameščenih programov je odslej <i>Datakrator</i>.</li>
+<li><b>Prenosni program:</b> nova mapa je <code>Datakrator</code> s <code>Datakrator.exe</code>; mapo <code>data</code> prenesite iz stare mape.</li>
+<li><b>Linux (AppImage):</b> posodobitev zamenja datoteko, ki jo uporabljate, in ime datoteke ostane; nova je <code>Datakrator-…-x86_64.AppImage</code>.</li>
+<li><b>macOS:</b> <code>Datakrator.app</code> v <code>Datakrator-…-macos-….dmg</code>.</li>
+<li><b>Podatki gredo s programom:</b> mapa podatkov je zdaj <code>~/.datakrator</code> (na Windows <code>%USERPROFILE%\.datakrator</code>). Ob prvem zagonu Datakrator vanjo <b>skopira</b> staro mapo <code>~/.dbworkbench</code>: povezave, delovna okolja, nastavitve, nastavitve strani v oknu, izhodišča tracea, skripte migracij (brez dnevnikov in predpomnilnikov). Stara mapa ostane nespremenjena – starejša različica še vedno najde svoje podatke; ko je ne potrebujete več, jo lahko pobrišete (v novi mapi je opomba <code>MIGRATED.txt</code>). Gesla v sistemski shrambi (keyring) program ob prvi uporabi prepiše pod novo ime. Prenosni program ima podatke še naprej v mapi <code>data</code>.</li>
+<li><b>Izvorna koda:</b> mapa projekta in Pythonov paket se imenujeta <code>datakrator</code> – zagon je <code>python -m datakrator.desktop</code>, <code>python -m datakrator.web</code>, <code>python -m datakrator.window</code> (skripte <code>run-*.sh</code> / <code>.bat</code> so že popravljene); gradnja: <code>tools/packaging/datakrator-desktop.spec</code> in <code>datakrator.iss</code>.</li>
+</ul>
+
+<h2 id="updates">Posodobitve</h2>
+<p><i>Help ▸ Check for updates…</i> poišče najnovejšo različico na strani <b>Releases</b> programa na GitHubu. Če obstaja, pokaže novosti in:</p>
+<ul>
+<li><b>Download and install</b> (nameščen program na Windows) – prenese namestitveni program v mapo s podatki (<code>updates</code>), ga preveri s <code>SHA256SUMS.txt</code> izdaje (drugačna datoteka se izbriše), ga tiho zažene in zapre program; namestitveni program zamenja program in ga znova zažene. Povezave, delovni prostor in nastavitve ostanejo.</li>
+<li><b>Download</b> (prenosni program) – nov ZIP gre v <code>data\updates</code>; razpakirajte ga čez mapo programa (mapa <code>data</code> ostane).</li>
+<li><b>Download and install</b> (AppImage na Linuxu, tudi prenosni) – nov AppImage se prenese poleg starega, preveri, postavi na njegovo mesto pod <b>istim imenom</b> (vnosi v meniju in bližnjice delujejo naprej) in zažene; stari primerek se prej zapre (<code>--wait-pid</code>). Če v njegovo mapo ni mogoče pisati, gre nova datoteka le v mapo s podatki.</li>
+<li><b>Release page</b> – stran izdaje v brskalniku.</li>
+</ul>
+<p>Program preveri tudi sam, največ enkrat na dan ob zagonu, in se oglasi samo, ko je nova različica (<b>Skip this version</b> jo utiša). <i>File ▸ Settings ▸ General ▸ Updates</i>: izklop ali drug repozitorij GitHub (<code>lastnik/ime</code>) – zgrajen program pozna repozitorij, iz katerega je bil zgrajen.</p>
+
+<h2 id="portable">Prenosni program (brez namestitve)</h2>
+<p><code>Datakrator-<i>različica</i>-portable.zip</code> je isti program v ZIP-u. Razpakirajte ga kamorkoli – na ključek USB, v <i>Dokumente</i> – in zaženite <code>Datakrator.exe</code>. Nič se ne namesti in nič se ne piše izven njegove mape:</p>
+<ul>
+<li>datoteka <b><code>portable.txt</code></b> poleg programa ga naredi prenosnega: njegovi podatki (povezave, delovni prostor, nastavitve, dnevniki, profil okna) so v mapi <b><code>data</code></b> poleg njega, ne v <code>%USERPROFILE%\.datakrator</code>;</li>
+<li>druga mapa: vrstica <code>data=…</code> v <code>portable.txt</code> (relativno na program ali polna pot); brez <code>portable.txt</code> program hrani podatke kot nameščeni;</li>
+<li>shranjena gesla ostanejo pri povezavah (ne v sefu Windows) – mapo hranite tam, kjer jo berete samo vi;</li>
+<li>mapa, v katero ni mogoče pisati (npr. <i>Program Files</i>): program to pove in se ne zažene – kopirajte ga drugam.</li>
+</ul>
+<p>Iz izvorne kode: <code>python -m datakrator.desktop --portable</code> ali spremenljivka <code>DBW_HOME</code> z mapo po izbiri.</p>
+
+<h2 id="ci">Gradnja in preizkusi z GitHub Actions</h2>
+<p>Datoteka <code>.github/workflows/build.yml</code> teče na računalnikih GitHuba za vsako različico, v šestih opravilih – prva štiri hkrati:</p>
+<ol>
+<li><b>tests</b> (Linux) – ves pytest s <b>pravimi strežniki</b>: PostgreSQL 16 in MariaDB 10.11 (vsebnika), Firebird 3 (Ubuntu), Firebird 4 in 5 (uradna tarballa) – tudi kateri Firebird odpre katero datoteko (ODS) in Firebird komplet (pripravi jih <code>tools/ci/</code>);</li>
+<li><b>windows</b> – testi brez strežnikov; <b>Firebird komplet</b> iz uradnih ZIP-ov Firebirda 5 in 3; <code>Datakrator.exe</code> in njegov <b>samopreizkus</b> (<code>--selftest</code>: strežnik, strani, vsi gonilniki – in komplet: nova baza brez strežnika in datoteka, ki jo je naredil sam Firebird 3 – ter nadgradnja datotek Firebirda 2.5 in 3 v ODS 13.1); <b>Inno Setup</b>, dvakrat tiho nameščen (celotno – s kompletom – in samo program), vsakič preizkušen in odstranjen; <b>prenosni ZIP</b>, razpakiran in preizkušen;</li>
+<li><b>linux</b> (Ubuntu 22.04 – AppImage teče na tej in novejših) – <b>AppImage</b> (z oknom Qt) in <code>tar.gz</code>, samopreizkus obeh, tudi s <code>portable.txt</code> poleg AppImage; nato se AppImage zažene brez zaslona: njegovo okno mora pokazati stran (<code>tools/ci/check_window.py</code>) in <b>sam se mora posodobiti</b> s testnega GitHuba (<code>check_appimage_update.py</code>);</li>
+<li><b>macos</b> (Apple Silicon) – <code>Datakrator.app</code> v <b>.dmg</b>, njegov samopreizkus; podpisan in overjen (notarized) s skrivnostmi spodaj;</li>
+<li><b>report</b> – ko je kaj spodletelo (ne pri pull requestih): zadeva (issue) <i>Build failed: &lt;veja&gt;</i> s spodletelimi opravili in koraki ter koncem njihovih dnevnikov – komentar, če je že odprta; kasnejši uspeh na tej veji jo zapre (<code>tools/ci/report_failure.py</code>);</li>
+<li><b>release</b> – samo za oznako <code>v1.57.0</code> in samo, ko so vsa štiri uspela: namestitveni program, prenosni ZIP, AppImage, tar.gz, .dmg in <code>SHA256SUMS.txt</code> na strani <b>Releases</b> – to najde <i>Check for updates</i> (na vsakem sistemu svojo datoteko).</li>
+</ol>
+<p>Nova različica: spremenite <code>datakrator/__init__.py</code>, nato <code>git tag v1.57.0</code> in <code>git push origin v1.57.0</code>. Oznaka se mora ujemati z različico, sicer se zagon ustavi. <i>Actions ▸ Build ▸ Run workflow</i> zgradi in preizkusi brez izdaje; teče tudi ob vsakem pull requestu.</p>
+<p><b>Programa za Linux in macOS.</b> macOS: okno je WKWebView sistema. Linux: AppImage ima <b>svoje okno – Qt WebEngine</b> (samo deli Qt, ki jih okno potrebuje: gradnja izpusti QML, 3D, Multimedia …); kjer Ubuntu (23.10+) Chromiumu ne dovoli peskovnika za programe brez profila AppArmor, okno teče brez njega (kaže le strani tega programa) in dnevnik to pove. Če se Qt ne more zagnati, prevzame Edge / Chrome / Chromium v načinu aplikacije. AppImage: <code>chmod +x</code> in zagon; <code>portable.txt</code> poleg datoteke <code>.AppImage</code> hrani podatke v <code>data</code> poleg nje. Nepodpisan na macOS: prvič <i>desni klik ▸ Open</i>.</p>
+
+<h2 id="dependabot">Dependabot: novejše različice, preizkušene</h2>
+<p><code>.github/dependabot.yml</code> vsak ponedeljek poišče novejše različice <b>akcij GitHub</b> poteka in <b>paketov Python zgrajenega programa</b> (<code>tools/packaging/requirements-desktop.txt</code> – točne različice, zato je vsaka gradnja enaka) in odpre pull request – manjše različice skupaj, novo glavno samo. Potek pull request preizkusi na vseh treh sistemih; združite ga, ko je zelen. <code>requirements.txt</code> (zagon iz izvorne kode) ima samo spodnje meje; opravilo tests vseeno namesti najnovejše različice in tako pove, če nova kaj pokvari.</p>
+
+<h2 id="signing">Podpisovanje (SmartScreen)</h2>
+<p>Nepodpisan program dobi modro opozorilo <b>Windows SmartScreen</b> (»Windows je zaščitil vaš računalnik«, <i>Več informacij ▸ Vseeno zaženi</i>). Podpisan pokaže izdajatelja; opozorilo izgine, ko si potrdilo (ali datoteka) pri Microsoftu pridobi ugled – z EV potrdilom takoj, z navadnim po nekaj prenosih.</p>
+<ul>
+<li><b>Potrdilo (.pfx):</b> v repozitoriju, <i>Settings ▸ Secrets and variables ▸ Actions</i>, dodajte <code>WINDOWS_CERT_PFX</code> (.pfx v Base64: <code>[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))</code>) in <code>WINDOWS_CERT_PASSWORD</code>. Potek nato podpiše <code>Datakrator.exe</code> in namestitveni program (<code>tools/packaging/sign.ps1</code>: <code>signtool</code>, SHA-256, časovni žig). Brez njiju gradi nepodpisano.</li>
+<li><b>Ročno:</b> <code>set DBW_SIGN_PFX=C:\pot\cert.pfx</code> in <code>set DBW_SIGN_PASSWORD=…</code> pred <code>build-windows.bat</code>.</li>
+<li><b>Azure Artifact Signing</b> (prej Trusted Signing) – potrdilo v Microsoftovem oblaku brez .pfx; ima svojo akcijo GitHub, ki lahko nadomesti oba koraka podpisovanja.</li>
+<li>Odstranjevalnik Inno Setup ostane nepodpisan (nastane med gradnjo namestitvenega programa).</li>
+<li><b>macOS</b>: skrivnosti <code>MACOS_CERT_P12</code> (potrdilo <i>Developer ID Application</i>, .p12 v Base64) in <code>MACOS_CERT_PASSWORD</code> podpišeta .app in .dmg; z <code>APPLE_ID</code>, <code>APPLE_TEAM_ID</code> in <code>APPLE_APP_PASSWORD</code> (geslo za aplikacijo) Apple .dmg tudi overi – potem se odpre brez opozorila. Potrebno je članstvo v Apple Developer Program.</li>
+</ul>

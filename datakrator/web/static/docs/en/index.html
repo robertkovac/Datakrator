@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datakrator – user guide – Datakrator</title>
+<link rel="stylesheet" href="../docs.css">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><img src="../../brand/logo.svg" width="22" height="22" alt=""> Datakrator · User guide</a>
+<nav><a href="index.html" class=on>Overview</a><a href="desktop.html">A program of its own</a><a href="connections.html">Connections</a><a href="sql-editor.html">SQL editor</a><a href="design-view.html">Design view</a><a href="grid.html">Grid &amp; export</a><a href="structure.html">Structure</a><a href="tools.html">Tools</a><a href="files.html">Files as databases</a><a href="import.html">Import</a><a href="trace-audit.html">Firebird trace &amp; audit</a><a href="gtt-mirror.html">Firebird GTT mirror</a><a href="cross-database.html">Cross-database queries</a></nav>
+<a class="lang" href="../sl/index.html" hreflang="sl">Slovenščina</a>
+</div></header>
+<div class="wrap">
+<aside class="toc"><b>On this page</b><a href="#guides">Guides</a><a href="#run">Four ways to run it</a><a href="#help">Help in the program</a><a href="#look">The look: themes and the start screen</a><a href="#keys">The most used keys</a></aside>
+<main>
+<h1>Datakrator – user guide</h1>
+<p class="lead"><i>Rule your data.</i> Datakrator is a database workbench for Firebird, PostgreSQL, MySQL / MariaDB, SQL Server, Oracle, SQLite, Access, dBase and ODBC – in the browser (the web interface) or as a desktop program.</p>
+
+<h2 id="guides">Guides</h2>
+<div class="cards">
+  <a href="desktop.html"><b>A program of its own</b><span>The web version in a window of the system, without a browser and a console; the installer for Windows.</span></a>
+  <a href="connections.html"><b>Connections and the navigator</b><span>A new connection, its settings (also the Firebird client library), the navigator, workspaces and tabs.</span></a>
+  <a href="sql-editor.html"><b>SQL editor</b><span>Running, completion by aliases, parameters, Copy as / Paste from, files.</span></a>
+  <a href="design-view.html"><b>Design view</b><span>A query drawn as in Access – tables, joins, totals, criteria.</span></a>
+  <a href="grid.html"><b>Grid, formulas and export</b><span>Filters and editing like in Excel, computed columns with lookups, export to Excel, CSV, SQL, JSON …</span></a>
+  <a href="structure.html"><b>Structure</b><span>Columns, keys, indexes and code; changes the database cannot do directly, in steps.</span></a>
+  <a href="tools.html"><b>Tools</b><span>Backup and restore (also .fbk), schema and data compare, data pump, search.</span></a>
+  <a href="files.html"><b>Files as databases</b><span>A workbook (Excel, Calc) or a folder of CSV files as a database – read, or with changes written back.</span></a>
+  <a href="import.html"><b>Import from a file</b><span>The sheets of a workbook or a CSV file into new or existing tables of a database.</span></a>
+  <a href="trace-audit.html"><b>Firebird trace &amp; audit</b><span>The statements, connections, transactions and errors of a database as they happen; statistics of the statements; the audit log of the server.</span></a>
+  <a href="gtt-mirror.html"><b>Firebird GTT mirror</b><span>The rows of a global temporary table of another connection – usable in your own SQL.</span></a>
+  <a href="cross-database.html"><b>Cross-database queries</b><span>One SQL query over tables of several connections, also of different database types – and its design view.</span></a>
+</div>
+
+<h2 id="run">Four ways to run it</h2>
+<table>
+<tr><th>How</th><th>Start</th><th>What</th></tr>
+<tr><td>As a program of its own</td><td><code>Datakrator.exe</code> (installed) or <code>python -m datakrator.desktop</code> (<code>run-desktop.sh</code> / <code>.bat</code>)</td><td>The web version in a window of the system (WebView2), the server hidden inside – see <a href="desktop.html">A program of its own</a></td></tr>
+<tr><td>In the browser</td><td><code>python -m datakrator.web</code> (<code>run-web.sh</code> / <code>.bat</code>)</td><td>All functions; the browser opens <code>http://localhost:8765</code></td></tr>
+<tr><td>In its own window</td><td><code>python -m datakrator.window</code> (<code>run-window.sh</code> / <code>.bat</code>)</td><td>The same program as in the browser, in a window of its own (Qt WebEngine – part of PySide6); downloads ask where to save, links to other sites open in the browser; its menu: reload, open in the browser, <b>Create a desktop shortcut</b>, zoom (<kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd>), full screen (<kbd>F11</kbd>); its own icon in the taskbar; a tab opened in a new window becomes a new window of the program. <code>python -m datakrator.window --shortcut</code> makes the shortcut without opening the window</td></tr>
+<tr><td>Desktop (Qt)</td><td><code>python -m datakrator</code> (<code>run.sh</code> / <code>.bat</code>)</td><td>A smaller, separate interface: navigator, SQL editor, tables, cross-database; <i>Pomoč ▸ Navodila</i> opens these pages</td></tr>
+</table>
+<p>All four use the same connections (<code>~/.datakrator/connections.json</code>) and the same database drivers.</p>
+
+<h2 id="help">Help in the program</h2>
+<p><kbd>F1</kbd> opens the help: the keyboard shortcuts and these guides (English or Slovenian). It opens the guide of what you are doing: the SQL editor, the design view, the data of a table, the structure, a tool, a query of a cross-database connection or of an Excel / CSV connection. The field <b>Search the guide…</b> at the top of the help finds the words in all pages (Enter opens the first hit, the words are marked). <b>Help ▸ User guide (in the browser)</b> opens these pages in the browser; they are also at <code>http://localhost:8765/docs</code> and can be copied to any web server (the folder <code>datakrator/web/static/docs</code>).</p>
+
+<h2 id="look">The look: themes and the start screen</h2>
+<p>The button at the top right (☾ / ◆ / ☀) goes through the themes in turn: <b>light</b> → <b>dark</b> → <b>Datakrator</b>. The theme <b>Datakrator</b> is dark in the colours of the logo: a deep slate background, purple highlights (the active tab, the buttons, the field with the cursor) and emerald lights for connected databases. Make the choice stick in <i>Settings ▸ General ▸ Appearance ▸ Theme</i> (also <i>Same as the system</i> – light or dark as the system is); with <i>Same as the system</i> the button changes the theme only until the next start.</p>
+<p>When the program starts, the <b>start screen</b> shows for a moment: the sceptre is drawn and lights up, the name and the line appear (about two seconds in all; the program is loading meanwhile). Any key or click closes it at once. It shows once per start, only in the main window (not in the windows of tabs, not when the page is reloaded); turn it off in <i>Settings ▸ General ▸ Appearance ▸ Show the start screen</i>. When the system asks for reduced motion, the logo shows without the animation.</p>
+
+<h2 id="keys">The most used keys</h2>
+<table>
+<tr><th>Keys</th><th>What</th></tr>
+<tr><td><kbd>Ctrl+Enter</kbd> / <kbd>F9</kbd></td><td>Run the statement at the cursor (or the selection) in the SQL editor</td></tr>
+<tr><td><kbd>Ctrl+Alt+N</kbd></td><td>New query of the active connection</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+N</kbd></td><td>New connection</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+T</kbd></td><td>Firebird trace &amp; audit</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+G</kbd></td><td>Firebird GTT mirror</td></tr>
+<tr><td><kbd>Ctrl+Alt+Shift+I</kbd></td><td>Import from a file</td></tr>
+<tr><td><kbd>Alt</kbd> + the underlined letter</td><td>Open a menu</td></tr>
+</table>
+<footer>Datakrator 1.60.0 · © 2026 Robert Kovač</footer>
+</main>
+</div>
+<script>if (location.search.includes("in-app")) document.documentElement.classList.add("in-app");</script>
+</body>
+</html>
