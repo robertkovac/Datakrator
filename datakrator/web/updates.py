@@ -127,7 +127,9 @@ def check(repo: str = "") -> dict:
 
 
 def _safe_name(name: str) -> str:
-    n = os.path.basename(name or "")
+    """the name of a file of the release, as it is: a name with a folder in it (/ or \\ – on any system, not only
+    where it is the separator; os.path.basename would cut it off quietly on Windows) is refused"""
+    n = name or ""
     if not re.match(r"^[A-Za-z0-9_.+-]+$", n) or n.startswith("."):
         raise UpdateError("The release has a file of a strange name")
     return n

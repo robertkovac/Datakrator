@@ -256,6 +256,9 @@ def test_strange_asset_name():
         updates._safe_name("..\\..\\evil.exe")
     with pytest.raises(updates.UpdateError):
         updates._safe_name("a b.exe")
+    for bad in ("../evil.exe", "dir/Datakrator.exe", "dir\\Datakrator.exe", "C:evil.exe", ".hidden", ""):
+        with pytest.raises(updates.UpdateError):          # (a folder in the name – on every system the same)
+            updates._safe_name(bad)
     assert updates._safe_name("Datakrator-Setup-1.57.0.exe") == "Datakrator-Setup-1.57.0.exe"
 
 
