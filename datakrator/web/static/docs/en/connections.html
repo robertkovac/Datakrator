@@ -79,6 +79,8 @@
 <li>Nobody may use the old file meanwhile – no server on it. User and password: without a server Firebird from 3 on needs only the user; Firebird 2.5 on Linux checks the password in its <code>security2.fdb</code>.</li>
 </ul>
 
+<p><b>Without the rights of an administrator:</b> Firebird without a server (the kit of the program, Firebird 2.5 for old files) needs a folder for its locks – by default <code>C:\ProgramData\firebird</code> (on Linux/macOS <code>/tmp/firebird</code>). When a Firebird server or a service made it and you can not write there, the program uses a folder of its own (<code>%LOCALAPPDATA%\Datakrator\firebird-lock</code>), so the upgrade and opening files work also when the program is installed in <i>Program Files</i> and you use it as an ordinary user. A file that a server has open is not opened by Firebird without a server – close the connections to it or use the server.</p>
+
 <h2 id="navigator">The navigator</h2>
 <figure><img src="../img/conn-tree.jpg" alt="The navigator"><figcaption>The number of objects next to each group – also of the ones that match the filter.</figcaption></figure>
 <ul>

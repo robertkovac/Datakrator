@@ -212,6 +212,50 @@ jobs:
             if (Test-Path "$dir\Datakrator.exe") { throw "The program is still there after the uninstall" }
           }
 
+      - name: The upgrade of old Firebird files as a user without the rights of an administrator
+        # the program in Program Files (read-only for a user), C:\ProgramData\firebird made by "a service" (a user
+        # can not write there) – the embedded Firebird 2.5 and 5 of the kit must use a lock folder of the user
+        shell: pwsh
+        run: |
+          $setup = "dist\Datakrator-Setup-${{ steps.ver.outputs.version }}.exe"
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          if ($p.ExitCode -ne 0) { throw "The installer failed (exit $($p.ExitCode))" }
+          $exe = "$env:ProgramFiles\Datakrator\Datakrator.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed in Program Files: $exe" }
+          # the lock folder of Firebird as a Firebird service leaves it: only SYSTEM and the administrators write
+          $lock = "$env:ProgramData\firebird"
+          New-Item -ItemType Directory -Force $lock | Out-Null
+          icacls $lock /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" | Out-Null
+          # the files to upgrade and the report: in a folder of the user
+          $work = "C:\dbw-user"
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\made-by-fb25.fdb", "$env:RUNNER_TEMP\made-by-fb3.fdb" $work
+          $pw = "Dk-" + [guid]::NewGuid().ToString("N").Substring(0, 16) + "!a1"
+          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser -Name dkuser -Password $sec -AccountNeverExpires | Out-Null
+          Add-LocalGroupMember -Group (Get-LocalGroup -SID S-1-5-32-545).Name -Member dkuser
+          icacls $work /grant "dkuser:(OI)(CI)F" | Out-Null
+          $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\dkuser", $sec)
+          $env:DBW_SELFTEST_UPGRADE = "$work\made-by-fb25.fdb;$work\made-by-fb3.fdb"
+          try {
+            $p = Start-Process $exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -Wait -PassThru `
+                 -ArgumentList "--selftest","--selftest-out","$work\user.json"
+          } catch {
+            # (the runner could not start a program as another user – a limit of the machine, not of Datakrator)
+            Write-Output "::warning::Could not start Datakrator as a user without admin rights here: $_"
+            exit 0
+          }
+          if (-not (Test-Path "$work\user.json")) { throw "The program as the user wrote no report (exit $($p.ExitCode))" }
+          Get-Content "$work\user.json"
+          $up = (Get-Content "$work\user.json" | ConvertFrom-Json).checks | Where-Object name -eq "firebird upgrade"
+          if (-not $up.ok -or $up.detail.'made-by-fb25.fdb' -notmatch "ODS 11.*ODS 13.1" -or $up.detail.'made-by-fb3.fdb' -notmatch "ODS 12.0.*ODS 13.1") {
+            throw "The upgrade as a user without admin rights failed"
+          }
+          Get-ChildItem $lock | Out-String | Write-Output
+          if (Get-ChildItem $lock -File) { throw "The embedded Firebird wrote into the locked $lock" }
+          Start-Process "$env:ProgramFiles\Datakrator\unins000.exe" -Wait -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          Remove-LocalUser dkuser
+
       - name: The portable ZIP (with the kit; its self-test)
         shell: pwsh
         run: |
@@ -288,8 +332,12 @@ jobs:
     # Apple Silicon (arm64). macos-14 was retired by GitHub on 2 Nov 2026 ("The configuration
     # 'macos-14-arm64-us-default' is not supported"); macos-15 is named on purpose instead of macos-latest
     # (now macOS 26), so that a new macOS does not change the build unannounced
+    # The release does not wait for this job: macOS runners of GitHub may wait long for a free machine ("Waiting for
+    # a runner to pick up this job…"). With a tag, the .dmg is added to the published release at the end.
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 75
+    permissions:
+      contents: write
     env:
       HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
     steps:
@@ -328,32 +376,65 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: bash tools/packaging/build-macos.sh
+      - name: Check the .dmg
+        run: python3 tools/ci/check_release_files.py dist "$(python3 -c 'import datakrator; print(datakrator.__version__)')" --only dmg
       - uses: actions/upload-artifact@v6
         with:
           name: macos
           path: dist/Datakrator-*.dmg
           retention-days: 14
+      - name: Add the .dmg to the release (a tag; the release is published by the job release)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          dmg=$(ls dist/Datakrator-*.dmg)
+          # the release and its SHA256SUMS.txt: the job release may still be on its way (up to 30 minutes)
+          for i in $(seq 1 60); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx SHA256SUMS.txt; then break; fi
+            [ "$i" = 60 ] && { echo "::error::The release $TAG is not there – the .dmg is only in the artifacts of this run"; exit 1; }
+            sleep 30
+          done
+          gh release upload "$TAG" "$dmg" --clobber --repo "$GITHUB_REPOSITORY"
+          # its line in SHA256SUMS.txt (instead of an old one)
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP" --clobber --repo "$GITHUB_REPOSITORY"
+          name=$(basename "$dmg")
+          grep -v "  $name\$" "$RUNNER_TEMP/SHA256SUMS.txt" > "$RUNNER_TEMP/sums.txt" || true
+          (cd dist && shasum -a 256 "$name") >> "$RUNNER_TEMP/sums.txt"
+          mv "$RUNNER_TEMP/sums.txt" "$RUNNER_TEMP/SHA256SUMS.txt"
+          cat "$RUNNER_TEMP/SHA256SUMS.txt"
+          gh release upload "$TAG" "$RUNNER_TEMP/SHA256SUMS.txt" --clobber --repo "$GITHUB_REPOSITORY"
 
   # ------------------------------------------------------------------ the release (a tag v…)
+  # (not macOS: it adds its .dmg itself when it is done – a macOS runner may be long in coming)
   release:
     if: github.ref_type == 'tag'
-    needs: [tests, windows, linux, macos]
+    needs: [tests, windows, linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:
           path: out
-          merge-multiple: true
-      - name: Checksums
+          merge-multiple: true      # (windows, linux – and macos, when it is already done)
+      - name: Check the files (names, kinds, content)
         run: |
-          cd out
-          sha256sum Datakrator-* > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          rm -f out/selftest*.json
+          v=${{ needs.windows.outputs.version }}
+          without=$([ -f "out/Datakrator-$v-macos-arm64.dmg" ] || echo dmg)
+          python3 tools/ci/check_release_files.py out "$v" --without "$without"
+      - name: Checksums and the text of the release (README ▸ Novo v …)
+        run: |
+          (cd out && sha256sum Datakrator-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          python3 tools/ci/release_notes.py ${{ needs.windows.outputs.version }} > notes.md
+          cat notes.md
       - uses: softprops/action-gh-release@v3
         with:
           name: Datakrator ${{ needs.windows.outputs.version }}
+          body_path: notes.md
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |

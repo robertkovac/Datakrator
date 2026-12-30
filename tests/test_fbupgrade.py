@@ -191,3 +191,34 @@ def test_upgrade_error_and_cancel(olds, monkeypatch):
     with pytest.raises(T.Cancelled):
         U.run(p, olds["3"], os.path.join(olds["dir"], "cancelled.fdb"))
     assert not os.path.exists(os.path.join(olds["dir"], "cancelled.fdb"))
+
+
+def test_own_lock_folder_when_the_default_is_not_writable(tmp_path, monkeypatch):
+    """the lock folder of Firebird made by a server or a service (Windows: %ProgramData%\\firebird, Program Files,
+    no rights of an administrator) – the embedded tools and the kit use one of this user"""
+    from datakrator.drivers import firebird as fbm
+    monkeypatch.delenv("FIREBIRD_LOCK", raising=False)
+    monkeypatch.setattr(fbm, "_writable_dir", lambda d: True)
+    assert fbm.own_lock_dir() is None and "FIREBIRD_LOCK" not in U._env("/opt/x")
+    monkeypatch.setattr(fbm, "_writable_dir", lambda d: False)
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    own = fbm.own_lock_dir()
+    assert own and own.startswith(str(tmp_path)) and os.path.isdir(own)
+    assert U._env("/opt/x")["FIREBIRD_LOCK"] == own
+    assert fbm.own_lock_dir({"FIREBIRD_LOCK": "/somewhere"}) is None, "a FIREBIRD_LOCK of the user stays"
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))                       # (Windows)
+    assert fbm.own_lock_dir() == str(tmp_path / "Local" / "Datakrator" / "firebird-lock")
+
+
+def test_default_lock_folder_and_the_probe(tmp_path, monkeypatch):
+    from datakrator.drivers import firebird as fbm
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("ProgramData", r"C:\ProgramData")
+    assert fbm.default_lock_dir().endswith("firebird") and fbm.default_lock_dir().startswith(r"C:\ProgramData")
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert fbm.default_lock_dir() == "/tmp/firebird"
+    assert fbm._writable_dir(str(tmp_path / "new")) and not os.listdir(tmp_path / "new"), "the probe leaves nothing"
+    blocked = tmp_path / "file"
+    blocked.write_text("x")
+    assert not fbm._writable_dir(str(blocked / "sub")), "a folder that can not be made"

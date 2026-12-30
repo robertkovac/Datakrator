@@ -180,6 +180,49 @@ def fb_kit() -> dict | None:
     return info
 
 
+def default_lock_dir() -> str:
+    """where Firebird keeps its lock files when FIREBIRD_LOCK is not set: %ProgramData%\\firebird on Windows
+    (2.5 to 5), /tmp/firebird elsewhere"""
+    import os
+    import sys
+    if sys.platform.startswith("win"):
+        return os.path.join(os.environ.get("ProgramData") or r"C:\ProgramData", "firebird")
+    return "/tmp/firebird"
+
+
+def _writable_dir(d: str) -> bool:
+    """can this user make files in d (made when it is not there)? Tried for real: on Windows os.access does not read
+    the ACL of a folder, and the folder made by a Firebird service may not let a user write"""
+    import os
+    import tempfile
+    try:
+        os.makedirs(d, exist_ok=True)
+        fd, path = tempfile.mkstemp(prefix="dbw-probe-", dir=d)
+        os.close(fd)
+        os.remove(path)
+        return True
+    except OSError:
+        return False
+
+
+def own_lock_dir(environ=None) -> str | None:
+    """FIREBIRD_LOCK for an embedded Firebird of the program (the kit, the tools of the upgrade): None when the
+    default folder works (or FIREBIRD_LOCK is set already), else a folder of this user. A file that a server has
+    open is not opened by the embedded engine anyway (the server holds it exclusively), so a lock folder of its own
+    does no harm."""
+    import os
+    import tempfile
+    env = os.environ if environ is None else environ
+    if env.get("FIREBIRD_LOCK") or _writable_dir(default_lock_dir()):
+        return None
+    if os.environ.get("LOCALAPPDATA"):                                 # (Windows: the folder of this user)
+        own = os.path.join(os.environ["LOCALAPPDATA"], "Datakrator", "firebird-lock")
+    else:
+        own = os.path.join(tempfile.gettempdir(), f"dbw-firebird-{os.getuid()}")
+    os.makedirs(own, exist_ok=True)
+    return own
+
+
 def _load_kit(kit: dict):
     """the kit: its folder is the root of Firebird (firebird.conf with the providers, plugins, intl, tzdata) – also
     for the plugins it loads (the engine of Firebird 3 and its runtime are in plugins)"""
@@ -187,6 +230,9 @@ def _load_kit(kit: dict):
     import sys
     from firebird.driver import fbapi
     os.environ["FIREBIRD"] = kit["root"]
+    lock = own_lock_dir()                         # (the lock folder of Firebird may belong to a service – then our own)
+    if lock:
+        os.environ["FIREBIRD_LOCK"] = lock
     if sys.platform.startswith("win"):
         extra = [kit["root"], os.path.join(kit["root"], "plugins")]
         os.environ["PATH"] = os.pathsep.join(extra + [os.environ.get("PATH", "")])

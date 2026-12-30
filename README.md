@@ -8,6 +8,15 @@ Orodje za delo z bazami podatkov v slogu **MySQL Workbench** / **Upscene Databas
 **spletna aplikacija v brskalniku** (novo) in kot namizna aplikacija (PySide6). Obe uporabljata iste gonilnike.
 Spletni vmesnik je od različice 1.3 v **angleščini** (namizna aplikacija je še v slovenščini).
 
+## Objava: izdaja in predstavitvena stran
+
+* **Izdaja:** različica v `datakrator/__init__.py` (npr. `1.60.0`), razdelek »**Novo v 1.60 …**« v tem README, nato
+  `git tag v1.60.0 && git push origin v1.60.0`. GitHub Actions zgradi vse, preizkusi in objavi na *Releases*
+  (Windows in Linux takoj, macOS `.dmg`, ko je na vrsti). Programi jo najdejo s *Help ▸ Check for updates*.
+* **Predstavitvena stran in navodila:** enkrat *Settings ▸ Pages ▸ Build and deployment ▸ Source: GitHub Actions*;
+  nato jo objavi vsak push na `main`, ki spremeni `site/`, navodila ali znak (`.github/workflows/pages.yml`) –
+  `https://<lastnik>.github.io/<repozitorij>/`.
+
 ## Spletna aplikacija (brskalnik)
 
 ```bash
@@ -83,7 +92,16 @@ zato drugih spletnih strani ne more uporabljati. `--host 0.0.0.0` ga odpre v omr
 * **Znak v okolju**: `branding/mockups/in-context.png` (opravilna vrstica, Dock, zavihek brskalnika, naslovna vrstica
   okna) – `tools/branding/mockups.py`
 * Navodila (F1): *Pregled ▸ Videz: teme in uvodni zaslon*, *Samostojen program ▸ Od DB Workbencha do Datakratorja*
-* Preizkusi: `tests/test_datakrator.py`, `tests/ui_browser_v160.py`
+* **Firebird brez skrbniških pravic**: komplet programa in orodja za nadgradnjo uporabijo svojo mapo zaklepov
+  (`%LOCALAPPDATA%\Datakrator\firebird-lock`), ko v privzeto (`C:\ProgramData\firebird`, `/tmp/firebird`) ne morejo
+  pisati – npr. ko jo je naredila storitev Firebird; GitHub Actions to preizkusi kot uporabnik brez skrbniških pravic,
+  s programom v *Program Files*
+* **GitHub Actions**: izdaja ne čaka več na macOS (njegov `.dmg` se doda izdaji, ko je gradnja končana, in v
+  `SHA256SUMS.txt`); pred objavo `tools/ci/check_release_files.py` preveri imena, vrste in vsebino datotek; besedilo
+  izdaje je razdelek »Novo v …« iz README (`tools/ci/release_notes.py`); `macos-15` namesto umaknjenega `macos-14`;
+  dejanja na Node.js 24; testi tečejo tudi kot navaden uporabnik (strežniki Firebird pod svojimi uporabniki)
+* Ročni preizkusi pred izdajo: `MANUAL-TESTS.md` (nadgradnja DB Workbench 1.59 → Datakrator 1.60 na Windows …)
+* Preizkusi: `tests/test_datakrator.py`, `tests/test_release_files.py`, `tests/ui_browser_v160.py`
 
 **Novo v 1.59 – nadgradnja datotek Firebird, Firebird 2.5, okno Qt in samoposodobitev AppImage, zadeve ob napakah**
 * **namig v dialogu povezave**: že med vnosom poti do datoteke Firebird pod njo piše, kateri Firebird jo je naredil

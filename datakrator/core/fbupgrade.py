@@ -57,14 +57,13 @@ def _env(root: str | None) -> dict:
             env["LD_LIBRARY_PATH"] = os.pathsep.join(x for x in (lib, env.get("LD_LIBRARY_PATH", "")) if x)
             if sys.platform == "darwin":
                 env["DYLD_LIBRARY_PATH"] = lib
-    # POSIX: the default lock folder of Firebird (/tmp/firebird) may belong to another user (the server) – then a
-    # folder of our own (a server that has the file open holds it exclusively anyway: the embedded gbak can not open it)
-    if not sys.platform.startswith("win") and "FIREBIRD_LOCK" not in env:
-        d = "/tmp/firebird"
-        if os.path.isdir(d) and not os.access(d, os.W_OK | os.X_OK):
-            own = os.path.join(tempfile.gettempdir(), f"dbw-firebird-{os.getuid()}")
-            os.makedirs(own, exist_ok=True)
-            env["FIREBIRD_LOCK"] = own
+    # the default lock folder of Firebird (/tmp/firebird, %ProgramData%\\firebird) may belong to another user (a
+    # server, a service) – then a folder of our own (a server that has the file open holds it exclusively anyway: the
+    # embedded gbak can not open it). Windows too: a user without the rights of an administrator, the program in
+    # Program Files, a Firebird service on the computer.
+    lock = fbm.own_lock_dir(env)
+    if lock:
+        env["FIREBIRD_LOCK"] = lock
     return env
 
 

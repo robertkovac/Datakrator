@@ -61,6 +61,8 @@
 <li>Stare datoteke medtem ne sme uporabljati nihče – noben strežnik. Uporabnik in geslo: brez strežnika Firebird od 3 naprej potrebuje le uporabnika; Firebird 2.5 na Linuxu preveri geslo v svojem <code>security2.fdb</code>.</li>
 </ul>
 
+<p><b>Brez skrbniških pravic:</b> Firebird brez strežnika (komplet programa, Firebird 2.5 za stare datoteke) potrebuje mapo za zaklepanje – privzeto <code>C:\ProgramData\firebird</code> (na Linuxu/macOS <code>/tmp/firebird</code>). Če jo je naredil strežnik Firebird ali storitev in vanjo ne morete pisati, program sam uporabi svojo mapo (<code>%LOCALAPPDATA%\Datakrator\firebird-lock</code>), zato nadgradnja in odpiranje datotek delujeta tudi, ko je program nameščen v <i>Program Files</i> in ga uporabljate kot navaden uporabnik. Datoteke, ki jo ima odprto strežnik, Firebird brez strežnika ne odpre – zaprite povezave nanjo ali uporabite strežnik.</p>
+
 <h2 id="navigator">Navigator</h2>
 <figure><img src="../img/conn-tree.jpg" alt="Navigator"><figcaption>Število objektov ob vsaki skupini – tudi tistih, ki ustrezajo filtru.</figcaption></figure>
 <ul>
