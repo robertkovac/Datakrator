@@ -23,7 +23,7 @@ def _exe(version, size):
 def make(folder, version=V, bad=()):
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, f"Datakrator-Setup-{version}.exe"), "wb") as f:
-        f.write(_exe("1.59.0" if "setup-version" in bad else version, 31 * MB))
+        f.write(_exe("1.59.0" if "setup-version" in bad else version, 16 * MB))
     with zipfile.ZipFile(os.path.join(folder, f"Datakrator-{version}-portable.zip"), "w") as z:
         z.writestr("Datakrator/Datakrator.exe", _exe(version, 2000))
         z.writestr("Datakrator/portable.txt", "x")
@@ -31,14 +31,14 @@ def make(folder, version=V, bad=()):
             z.writestr("Datakrator/firebird/fbclient.dll", "x")
             z.writestr("Datakrator/firebird/fb25/gbak.exe", "x")
     with open(os.path.join(folder, f"Datakrator-{version}-x86_64.AppImage"), "wb") as f:
-        f.write(b"\x7fELF\x02\x01\x01\x00" + (b"XX\x00" if "appimage" in bad else b"AI\x02") + b"\x00" * (61 * MB))
+        f.write(b"\x7fELF\x02\x01\x01\x00" + (b"XX\x00" if "appimage" in bad else b"AI\x02") + b"\x00" * (41 * MB))
     with tarfile.open(os.path.join(folder, f"Datakrator-{version}-linux-x86_64.tar.gz"), "w:gz") as t:
         data = b"elf"
         ti = tarfile.TarInfo("Datakrator/Datakrator")
         ti.size = len(data)
         t.addfile(ti, io.BytesIO(data))
     with open(os.path.join(folder, f"Datakrator-{version}-macos-arm64.dmg"), "wb") as f:
-        f.write(b"\x00" * (41 * MB) + b"koly" + struct.pack(">I", 4) + b"\x00" * 504)
+        f.write(b"\x00" * (34 * MB) + b"koly" + struct.pack(">I", 4) + b"\x00" * 504)
 
 
 def test_all_right(tmp_path, capsys):

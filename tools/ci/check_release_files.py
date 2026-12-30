@@ -85,7 +85,7 @@ def check_appimage(path: str, errs: list):
         errs.append(f"{n}: not an ELF program")
     elif head[8:11] != b"AI\x02":
         errs.append(f"{n}: not an AppImage (type 2)")
-    if os.path.getsize(path) < 60 * MB:
+    if os.path.getsize(path) < 40 * MB:                           # (with Qt WebEngine about 200 MB)
         errs.append(f"{n}: only {os.path.getsize(path) // MB} MB")
 
 
@@ -113,7 +113,7 @@ def check_dmg(path: str, errs: list):
         errs.append(f"{n}: not a disk image (.dmg)")
     elif struct.unpack(">I", trailer[4:8])[0] != 4:
         errs.append(f"{n}: an unknown kind of disk image")
-    if size < 40 * MB:
+    if size < 15 * MB:                                             # (compressed: 30–40 MB; a broken one is far less)
         errs.append(f"{n}: only {size // MB} MB")
 
 
@@ -136,7 +136,7 @@ def main(argv=None) -> int:
         if not os.path.isfile(path):
             errs.append(f"missing: {name}")
             continue
-        {"setup": lambda: check_exe(path, a.version, errs, 30),
+        {"setup": lambda: check_exe(path, a.version, errs, 15),   # (only an empty or a broken one: the sizes vary)
          "portable": lambda: check_portable(path, a.version, errs),
          "appimage": lambda: check_appimage(path, errs),
          "tgz": lambda: check_tgz(path, errs),

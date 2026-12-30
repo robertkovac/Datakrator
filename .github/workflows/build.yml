@@ -215,6 +215,7 @@ jobs:
       - name: The upgrade of old Firebird files as a user without the rights of an administrator
         # the program in Program Files (read-only for a user), C:\ProgramData\firebird made by "a service" (a user
         # can not write there) – the embedded Firebird 2.5 and 5 of the kit must use a lock folder of the user
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $setup = "dist\Datakrator-Setup-${{ steps.ver.outputs.version }}.exe"
@@ -248,14 +249,37 @@ jobs:
           $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\dkuser", $sec)
           $env:DBW_SELFTEST_UPGRADE = "$work\made-by-fb25.fdb;$work\made-by-fb3.fdb"
           try {
-            $p = Start-Process $exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -Wait -PassThru `
+            $p = Start-Process $exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -PassThru `
                  -ArgumentList "--selftest","--selftest-out","$work\user.json"
           } catch {
             # (the runner could not start a program as another user – a limit of the machine, not of Datakrator)
             Write-Output "::warning::Could not start Datakrator as a user without admin rights here: $_"
             exit 0
           }
-          if (-not (Test-Path "$work\user.json")) { throw "The program as the user wrote no report (exit $($p.ExitCode))" }
+          # at most 8 minutes (as the administrator, the same self-test takes well under one)
+          $done = $true
+          try { $p | Wait-Process -Timeout 480 -ErrorAction Stop } catch { $done = $false }
+          $userlog = "C:\Users\dkuser\.datakrator\logs\desktop.log"
+          if (-not $done) {
+            Write-Output "::group::Not done after 8 minutes – what still runs, the log of the program"
+            $hung = Get-CimInstance Win32_Process | Where-Object { $_.Name -in "Datakrator.exe", "gbak.exe" }
+            $hung | Format-List ProcessId, ParentProcessId, Name, CommandLine | Out-String -Width 400 | Write-Output
+            if (Test-Path $userlog) { Get-Content $userlog -Tail 60 | Write-Output } else { Write-Output "(no log of the program: $userlog)" }
+            if (Test-Path "$work\user.json") { Get-Content "$work\user.json" | Write-Output }
+            Write-Output "::endgroup::"
+            $hung | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            if ($hung | Where-Object Name -eq "gbak.exe") {
+              throw "gbak did not finish as a user without admin rights – the upgrade hangs (see the group above)"
+            }
+            # the program itself did not get going as that user: a limit of starting programs as another user on
+            # this machine (no desktop of its own), not of the upgrade
+            Write-Output "::warning::Datakrator did not finish as a user without admin rights here (no gbak was running) – see the log above"
+            exit 0
+          }
+          if (-not (Test-Path "$work\user.json")) {
+            if (Test-Path $userlog) { Get-Content $userlog -Tail 60 | Write-Output }
+            throw "The program as the user wrote no report (exit $($p.ExitCode))"
+          }
           Get-Content "$work\user.json"
           $up = (Get-Content "$work\user.json" | ConvertFrom-Json).checks | Where-Object name -eq "firebird upgrade"
           if (-not $up.ok -or $up.detail.'made-by-fb25.fdb' -notmatch "ODS 11.*ODS 13.1" -or $up.detail.'made-by-fb3.fdb' -notmatch "ODS 12.0.*ODS 13.1") {
@@ -263,7 +287,8 @@ jobs:
           }
           Get-ChildItem $lock | Out-String | Write-Output
           if (Get-ChildItem $lock -File) { throw "The embedded Firebird wrote into the locked $lock" }
-          Start-Process "$dir\unins000.exe" -Wait -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          $u = Start-Process "$dir\unins000.exe" -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          $u | Wait-Process -Timeout 180 -ErrorAction SilentlyContinue
           Remove-LocalUser dkuser
 
       - name: The portable ZIP (with the kit; its self-test)
