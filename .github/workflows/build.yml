@@ -218,11 +218,20 @@ jobs:
         shell: pwsh
         run: |
           $setup = "dist\Datakrator-Setup-${{ steps.ver.outputs.version }}.exe"
-          # /ALLUSERS: for all users, in Program Files (without it: for this user, in %LOCALAPPDATA%\Programs)
-          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/ALLUSERS"
-          if ($p.ExitCode -ne 0) { throw "The installer failed (exit $($p.ExitCode))" }
-          $exe = "$env:ProgramFiles\Datakrator\Datakrator.exe"
-          if (-not (Test-Path $exe)) { throw "Not installed in Program Files: $exe" }
+          # /ALLUSERS: for all users (without it: for this user, in %LOCALAPPDATA%\Programs); /DIR: Program Files on
+          # purpose – the installer would otherwise take the folder of an earlier installation (UsePreviousAppDir)
+          $dir = "$env:ProgramFiles\Datakrator"
+          $log = "$env:RUNNER_TEMP\setup-allusers.log"
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/ALLUSERS","/DIR=`"$dir`"","/LOG=`"$log`""
+          $exe = "$dir\Datakrator.exe"
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $exe)) {
+            # where did it go? the uninstall entries of Datakrator (for all users and for this one) and the log
+            Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+              Where-Object DisplayName -like "Datakrator*" | Format-List DisplayName, InstallLocation, PSPath | Out-String | Write-Output
+            if (Test-Path $log) { Get-Content $log | Select-String -Pattern "Dest filename|Install mode|Privileges|Error|Directory|Exception" | Select-Object -First 40 | Out-String | Write-Output }
+            throw "Not installed in Program Files: $exe (exit $($p.ExitCode))"
+          }
+          Select-String -Path $log -Pattern "install mode" | Select-Object -First 2 | Out-String | Write-Output
           # the lock folder of Firebird as a Firebird service leaves it: only SYSTEM and the administrators write
           $lock = "$env:ProgramData\firebird"
           New-Item -ItemType Directory -Force $lock | Out-Null
@@ -254,7 +263,7 @@ jobs:
           }
           Get-ChildItem $lock | Out-String | Write-Output
           if (Get-ChildItem $lock -File) { throw "The embedded Firebird wrote into the locked $lock" }
-          Start-Process "$env:ProgramFiles\Datakrator\unins000.exe" -Wait -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          Start-Process "$dir\unins000.exe" -Wait -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
           Remove-LocalUser dkuser
 
       - name: The portable ZIP (with the kit; its self-test)
