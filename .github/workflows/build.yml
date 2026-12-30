@@ -246,40 +246,58 @@ jobs:
           New-LocalUser -Name dkuser -Password $sec -AccountNeverExpires | Out-Null
           Add-LocalGroupMember -Group (Get-LocalGroup -SID S-1-5-32-545).Name -Member dkuser
           icacls $work /grant "dkuser:(OI)(CI)F" | Out-Null
-          $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\dkuser", $sec)
-          $env:DBW_SELFTEST_UPGRADE = "$work\made-by-fb25.fdb;$work\made-by-fb3.fdb"
+          # the program runs as a scheduled task of that user: a logon of its own, with its own desktop (a program
+          # started with Start-Process -Credential from the service of the runner gets the desktop of the service
+          # and hangs before it starts). The user may log on as a batch job (SeBatchLogonRight) for that.
+          $sid = (Get-LocalUser dkuser).SID.Value
+          secedit /export /cfg "$env:RUNNER_TEMP\sec.inf" /areas USER_RIGHTS | Out-Null
+          $inf = Get-Content "$env:RUNNER_TEMP\sec.inf"
+          if ($inf -match "^SeBatchLogonRight") { $inf = $inf -replace "^(SeBatchLogonRight\s*=.*)$", "`$1,*$sid" }
+          else { $inf = $inf -replace "^\[Privilege Rights\]$", "[Privilege Rights]`r`nSeBatchLogonRight = *$sid" }
+          Set-Content "$env:RUNNER_TEMP\sec.inf" $inf -Encoding Unicode
+          secedit /configure /db "$env:RUNNER_TEMP\sec.sdb" /cfg "$env:RUNNER_TEMP\sec.inf" /areas USER_RIGHTS | Out-Null
+          # a scheduled task has no environment of ours: the files to upgrade go in through a .cmd
+          Set-Content "$work\run.cmd" -Encoding ascii -Value @(
+            "@echo off",
+            "set DBW_SELFTEST_UPGRADE=$work\made-by-fb25.fdb;$work\made-by-fb3.fdb",
+            "start `"`" /wait `"$exe`" --selftest --selftest-out `"$work\user.json`"",
+            "echo exit %ERRORLEVEL% > `"$work\exit.txt`"")
           try {
-            $p = Start-Process $exe -Credential $cred -LoadUserProfile -WorkingDirectory $work -PassThru `
-                 -ArgumentList "--selftest","--selftest-out","$work\user.json"
+            $act = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$work\run.cmd`"" -WorkingDirectory $work
+            $set = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 9)
+            Register-ScheduledTask -TaskName "DatakratorUserTest" -Action $act -Settings $set -RunLevel Limited `
+              -User "$env:COMPUTERNAME\dkuser" -Password $pw -ErrorAction Stop | Out-Null
+            Start-ScheduledTask -TaskName "DatakratorUserTest" -ErrorAction Stop
           } catch {
-            # (the runner could not start a program as another user – a limit of the machine, not of Datakrator)
-            Write-Output "::warning::Could not start Datakrator as a user without admin rights here: $_"
+            Write-Output "::warning::Could not start Datakrator as a user without admin rights here (scheduled task): $_"
             exit 0
           }
           # at most 8 minutes (as the administrator, the same self-test takes well under one)
-          $done = $true
-          try { $p | Wait-Process -Timeout 480 -ErrorAction Stop } catch { $done = $false }
+          $end = (Get-Date).AddMinutes(8)
+          Start-Sleep 3
+          while ((Get-ScheduledTask -TaskName "DatakratorUserTest").State -eq "Running" -and (Get-Date) -lt $end) { Start-Sleep 5 }
+          $info = Get-ScheduledTaskInfo -TaskName "DatakratorUserTest"
           $userlog = "C:\Users\dkuser\.datakrator\logs\desktop.log"
-          if (-not $done) {
-            Write-Output "::group::Not done after 8 minutes – what still runs, the log of the program"
+          $done = (Get-ScheduledTask -TaskName "DatakratorUserTest").State -ne "Running"
+          Write-Output "The task: done=$done, last result=$($info.LastTaskResult), $(if (Test-Path "$work\exit.txt") { Get-Content "$work\exit.txt" })"
+          if (-not $done -or -not (Test-Path "$work\user.json")) {
             $hung = Get-CimInstance Win32_Process | Where-Object { $_.Name -in "Datakrator.exe", "gbak.exe" }
+            Write-Output "--- what still runs:"
             $hung | Format-List ProcessId, ParentProcessId, Name, CommandLine | Out-String -Width 400 | Write-Output
-            if (Test-Path $userlog) { Get-Content $userlog -Tail 60 | Write-Output } else { Write-Output "(no log of the program: $userlog)" }
-            if (Test-Path "$work\user.json") { Get-Content "$work\user.json" | Write-Output }
-            Write-Output "::endgroup::"
+            Write-Output "--- the log of the program ($userlog):"
+            if (Test-Path $userlog) { Get-Content $userlog -Tail 60 | Write-Output } else { Write-Output "(none)" }
+            Stop-ScheduledTask -TaskName "DatakratorUserTest" -ErrorAction SilentlyContinue
             $hung | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             if ($hung | Where-Object Name -eq "gbak.exe") {
-              throw "gbak did not finish as a user without admin rights – the upgrade hangs (see the group above)"
+              throw "gbak did not finish as a user without admin rights – the upgrade hangs (see above)"
             }
-            # the program itself did not get going as that user: a limit of starting programs as another user on
-            # this machine (no desktop of its own), not of the upgrade
-            Write-Output "::warning::Datakrator did not finish as a user without admin rights here (no gbak was running) – see the log above"
-            exit 0
+            if (-not (Test-Path $userlog)) {
+              Write-Output "::warning::Datakrator did not start as a user without admin rights here (no log of the program) – see above"
+              exit 0
+            }
+            throw "Datakrator as a user without admin rights did not finish its self-test (see its log above)"
           }
-          if (-not (Test-Path "$work\user.json")) {
-            if (Test-Path $userlog) { Get-Content $userlog -Tail 60 | Write-Output }
-            throw "The program as the user wrote no report (exit $($p.ExitCode))"
-          }
+          Unregister-ScheduledTask -TaskName "DatakratorUserTest" -Confirm:$false
           Get-Content "$work\user.json"
           $up = (Get-Content "$work\user.json" | ConvertFrom-Json).checks | Where-Object name -eq "firebird upgrade"
           if (-not $up.ok -or $up.detail.'made-by-fb25.fdb' -notmatch "ODS 11.*ODS 13.1" -or $up.detail.'made-by-fb3.fdb' -notmatch "ODS 12.0.*ODS 13.1") {
