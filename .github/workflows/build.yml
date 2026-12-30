@@ -218,7 +218,8 @@ jobs:
         shell: pwsh
         run: |
           $setup = "dist\Datakrator-Setup-${{ steps.ver.outputs.version }}.exe"
-          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          # /ALLUSERS: for all users, in Program Files (without it: for this user, in %LOCALAPPDATA%\Programs)
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/ALLUSERS"
           if ($p.ExitCode -ne 0) { throw "The installer failed (exit $($p.ExitCode))" }
           $exe = "$env:ProgramFiles\Datakrator\Datakrator.exe"
           if (-not (Test-Path $exe)) { throw "Not installed in Program Files: $exe" }
@@ -349,6 +350,8 @@ jobs:
           cache-dependency-path: tools/packaging/requirements-desktop.txt
       - name: Install what the build needs
         run: |
+          # pyodbc (SQL Server, Access, ODBC) is built against libodbc of Homebrew – not on every macOS image of GitHub
+          brew list unixodbc > /dev/null 2>&1 || brew install --quiet unixodbc
           python -m pip install --upgrade pip
           python -m pip install -r tools/packaging/requirements-desktop.txt
       - name: Where the updates come from
@@ -375,6 +378,9 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          # the self-test: these must load – pyodbc with Homebrew's libodbc hidden (it must be in the program)
+          SELFTEST_REQUIRE: firebird.driver,pyodbc,pymysql,psycopg2,oracledb,apsw,openpyxl,xlrd,webview
+          SELFTEST_HIDE_BREW: unixodbc
         run: bash tools/packaging/build-macos.sh
       - name: Check the .dmg
         run: python3 tools/ci/check_release_files.py dist "$(python3 -c 'import datakrator; print(datakrator.__version__)')" --only dmg

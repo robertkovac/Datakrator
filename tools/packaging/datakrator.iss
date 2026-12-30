@@ -30,7 +30,8 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 ; for all users (administrator) or only for me – the user chooses
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+; dialog: the user chooses (for me / for all users); commandline: /ALLUSERS or /CURRENTUSER for a quiet installation
+PrivilegesRequiredOverridesAllowed=commandline dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#Root}\dist

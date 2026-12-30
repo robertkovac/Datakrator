@@ -10,7 +10,8 @@ AppImage, okno Qt, nadgradnjo starih datotek Firebird kot uporabnik brez skrbni�
 
 Enkrat, za izdajo 1.60 (prva z novim imenom). Na računalniku ali virtualnem stroju z Windows 10/11.
 
-1. Namestite **DB Workbench 1.59** (`DBWorkbench-Setup-1.59.0.exe`) v privzeto mapo.
+1. Namestite **DB Workbench 1.59** (`DBWorkbench-Setup-1.59.0.exe`) v privzeto mapo – enkrat »samo zame« in enkrat
+   »za vse uporabnike« (preizkus ponovite za oba načina).
 2. Zaženite ga in pripravite:
    * povezavo s **shranjenim geslom** (sistemska shramba – *keyring*) in eno brez,
    * delovno okolje z nekaj odprtimi zavihki,
@@ -25,7 +26,7 @@ Preverite:
 | | Pričakovano |
 |---|---|
 | Program se po tihi posodobitvi sam odpre | da – kot **Datakrator** (ime okna, ikona) |
-| `C:\Program Files\DB Workbench\DBWorkbench.exe` | ni ga več; `Datakrator.exe` je v isti mapi |
+| `DBWorkbench.exe` v mapi namestitve (`%LOCALAPPDATA%\Programs\DB Workbench` ali za vse uporabnike `C:\Program Files\DB Workbench`) | ni ga več; `Datakrator.exe` je v isti mapi |
 | Meni Start, namizje | samo bližnjice **Datakrator**, nobene *DB Workbench* |
 | *Nastavitve ▸ Aplikacije* | en vnos: **Datakrator 1.60.0**, izdajatelj Robert Kovač |
 | `%USERPROFILE%\.datakrator` | je, z `MIGRATED.txt`; `connections.json` enak kot v `.dbworkbench` |

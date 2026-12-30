@@ -33,7 +33,22 @@ hidden = [m for m in collect_submodules("datakrator")
 # the drivers that are installed where the program is built (requirements-desktop.txt)
 DRIVERS = ["firebird.driver", "fdb", "pyodbc", "pymssql", "pymysql", "mysql.connector", "psycopg2", "psycopg",
            "oracledb", "cx_Oracle", "apsw", "openpyxl", "xlrd", "keyring"]
+def loads(mod):
+    """the module imports for real (in a Python of its own): a driver with a C part may be found but not load – pyodbc
+    on macOS needs libodbc of Homebrew (brew install unixodbc), and PyInstaller's hook would stop the build then"""
+    import subprocess
+    r = subprocess.run([sys.executable, "-c", f"import {mod}"], capture_output=True, text=True)
+    if r.returncode:
+        print(f"WARNING: {mod} is installed but does not load – the program is built without it:\n"
+              f"  {(r.stderr.strip().splitlines() or ['?'])[-1]}", file=sys.stderr)
+    return r.returncode == 0
+
+
+NOT_LOADING = []
 for d in DRIVERS:
+    if have(d) and d in ("pyodbc", "pymssql", "apsw", "psycopg2", "oracledb") and not loads(d):
+        NOT_LOADING.append(d)
+        continue
     if have(d):
         hidden.append(d)
         if d in ("firebird.driver", "oracledb", "keyring", "mysql.connector"):
@@ -48,7 +63,7 @@ for d in ("firebird.driver", "oracledb"):
     if have(d):
         datas += collect_data_files(d)
 
-excludes = ["PyQt5", "PyQt6", "PySide2", "matplotlib", "numpy", "pandas", "IPython", "pytest"]
+excludes = ["PyQt5", "PyQt6", "PySide2", "matplotlib", "numpy", "pandas", "IPython", "pytest"] + NOT_LOADING
 if not BUNDLE_QT:
     excludes += ["PySide6", "shiboken6", "qtpy", "webview.platforms.qt"]
 else:

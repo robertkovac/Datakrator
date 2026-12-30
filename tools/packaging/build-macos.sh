@@ -28,7 +28,31 @@ else
 fi
 
 pyinstaller --noconfirm --clean tools/packaging/datakrator-desktop.spec
-"$APP/Contents/MacOS/Datakrator" --selftest --selftest-out dist/selftest-macos.json > /dev/null
+
+# what the program takes from Homebrew must be in it: no path to /opt/homebrew (or /usr/local) may stay
+for so in $(find "$APP" -name '*.so' -o -name '*.dylib'); do
+  if otool -L "$so" | tail -n +2 | grep -qE '^\s*(/opt/homebrew|/usr/local)/'; then
+    echo "ERROR: $so needs a library outside the program:" >&2; otool -L "$so" >&2; exit 1
+  fi
+done
+
+# the self-test; SELFTEST_REQUIRE: modules that must load; SELFTEST_HIDE_BREW: Homebrew packages hidden meanwhile
+# (CI: the program must work on a Mac without them)
+hidden=()
+for pkg in ${SELFTEST_HIDE_BREW:-}; do
+  d="$(brew --prefix 2>/dev/null || echo /opt/homebrew)/opt/$pkg"
+  if [ -e "$d" ]; then
+    real=$(cd "$d" && pwd -P)
+    sudo mv "$real" "$real.hidden" && hidden+=("$real")
+  fi
+done
+restore() { for r in "${hidden[@]:-}"; do [ -n "$r" ] && sudo mv "$r.hidden" "$r"; done; }
+trap restore EXIT
+req=()
+[ -n "${SELFTEST_REQUIRE:-}" ] && req=(--selftest-require "$SELFTEST_REQUIRE")
+"$APP/Contents/MacOS/Datakrator" --selftest --selftest-out dist/selftest-macos.json "${req[@]}" > /dev/null \
+  || { cat dist/selftest-macos.json >&2 || true; exit 1; }
+restore; trap - EXIT; hidden=()
 
 if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
   # the hardened runtime (needed for notarization); Python and WebKit need these exceptions
