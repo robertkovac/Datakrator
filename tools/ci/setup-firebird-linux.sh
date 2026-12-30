@@ -99,6 +99,7 @@ for v in $( [ "$FB45" = "1" ] && echo 4 5 ); do
   tar xzf "$tgz" -C "$CACHE/x$v"
   tar xzf "$CACHE"/x$v/*/buildroot.tar.gz -C "$CACHE/x$v"
   cp -a "$CACHE/x$v/opt/firebird/." "$dir/"
+  chmod -R a+rX "$dir"            # (some folders of the tarball are root's only: the tests run as an ordinary user)
   # Firebird 4 asks for libtommath.so.0, the distributions have libtommath.so.1 (the same library)
   libs=$(ldconfig -p)
   if [ "$v" = "4" ] && ! grep -q "libtommath.so.0" <<< "$libs"; then
@@ -149,5 +150,7 @@ int tputs(const char *str, int affcnt, int (*putc)(int)) { (void)affcnt; if (str
 STUB
   gcc -shared -fPIC -Wl,-soname,libncurses.so.5 -o "$dir/lib/libncurses.so.5" "$CACHE/ncstub.c"
   chmod -R a+rX "$dir"
+  # the embedded Firebird 2.5 (POSIX) opens its password database for writing too – the tests: an ordinary user
+  chmod a+rw "$dir/security2.fdb"
   echo "Firebird 2.5: $(env FIREBIRD="$dir" LD_LIBRARY_PATH="$dir/lib" "$dir/bin/gbak" -z 2>&1 | head -1)"
 fi

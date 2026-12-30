@@ -16,6 +16,7 @@ import sys
 import pytest
 
 from datakrator.drivers import firebird as fbm
+from fbfiles import open_to_all
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -218,7 +219,7 @@ def files(tmp_path_factory):
                 f"create_database('inet://127.0.0.1:{port}/{path}', user='SYSDBA', password='masterkey').close()")
         r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd="/tmp")
         assert r.returncode == 0, r.stderr
-        os.chmod(path, 0o666)
+        open_to_all(path)                          # (it belongs to the user of the server)
         made[v] = path
     assert create_database is not None
     yield made
@@ -267,12 +268,12 @@ def test_every_client_talks_to_every_server_the_server_decides(files):
 @live
 def test_embedded_the_engine_of_the_client_decides(files):
     """without a server the engine next to fbclient opens the file: Firebird 5 refuses the files of Firebird 3"""
-    r = _run(_cases(files, remote=False), "/opt/fb5/lib/libfbclient.so", {"FIREBIRD": "/opt/fb5", "FIREBIRD_LOCK": "/tmp/dbw_ods_lock5"})
+    r = _run(_cases(files, remote=False), "/opt/fb5/lib/libfbclient.so", {"FIREBIRD": "/opt/fb5", "FIREBIRD_LOCK": f"/tmp/dbw_ods_lock5-{os.getuid()}"})
     assert r["embedded<-fb5"].startswith("OK") and r["embedded<-fb4"].startswith("OK")
     e = r["embedded<-fb3"]
     assert e.startswith("ERR The engine of the client library (embedded – no server) is Firebird 5"), e
     assert "made by Firebird 3 (ODS 12.0)" in e
-    r = _run(_cases(files, remote=False), SYS_CLIENT, {"FIREBIRD_LOCK": "/tmp/dbw_ods_lock3"})
+    r = _run(_cases(files, remote=False), SYS_CLIENT, {"FIREBIRD_LOCK": f"/tmp/dbw_ods_lock3-{os.getuid()}"})
     assert r["embedded<-fb3"].startswith("OK") and r["embedded<-fb4"].startswith("ERR") and r["embedded<-fb5"].startswith("ERR")
     assert "an older Firebird never opens the files of a newer one" in r["embedded<-fb5"]
 
@@ -280,12 +281,12 @@ def test_embedded_the_engine_of_the_client_decides(files):
 @live
 def test_the_kit_opens_every_file_and_talks_to_every_server(files, kit):
     """the kit (client of Firebird 5, engines 13 and 12): embedded files of Firebird 3, 4 and 5 – and every server"""
-    r = _run(_cases(files), "", {"DBW_FB_KIT": kit, "FIREBIRD_LOCK": "/tmp/dbw_ods_lockkit"})
+    r = _run(_cases(files), "", {"DBW_FB_KIT": kit, "FIREBIRD_LOCK": f"/tmp/dbw_ods_lockkit-{os.getuid()}"})
     assert r["_kit"] is True
     assert r["embedded<-fb3"].startswith("OK") and "ODS 12.0 (Firebird 3)" in r["embedded<-fb3"], r["embedded<-fb3"]
     assert "ODS 13.0 (Firebird 4)" in r["embedded<-fb4"] and "ODS 13.1 (Firebird 5)" in r["embedded<-fb5"]
     for v in (3, 4, 5):
         assert r[f"server{v}<-fb{v}"].startswith("OK"), r
     # 'system' – the installed client even with a kit there
-    r = _run(_cases(files, remote=False)[:1], "system", {"DBW_FB_KIT": kit, "FIREBIRD_LOCK": "/tmp/dbw_ods_lock3b"})
+    r = _run(_cases(files, remote=False)[:1], "system", {"DBW_FB_KIT": kit, "FIREBIRD_LOCK": f"/tmp/dbw_ods_lock3b-{os.getuid()}"})
     assert r["_kit"] is False and r["embedded<-fb3"].startswith("OK")

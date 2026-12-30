@@ -15,6 +15,7 @@ import pytest
 
 from datakrator.core import dbtools as T
 from datakrator.core import fbupgrade as U
+from fbfiles import open_to_all
 
 
 def _file(path, major, minor):
@@ -114,7 +115,9 @@ live = pytest.mark.skipif(not LIVE, reason="needs Firebird 2.5 in /opt/fb25, 5 i
 
 
 def _env(root):
-    return dict(os.environ, FIREBIRD=root, LD_LIBRARY_PATH=f"{root}/lib")
+    # the environment of the program (core.fbupgrade): with its own lock folder when /tmp/firebird belongs to the
+    # server – as an ordinary user (GitHub Actions) the embedded Firebird 2.5 can not use that one
+    return U._env(root)
 
 
 @pytest.fixture(scope="module")
@@ -137,7 +140,7 @@ def olds():
             "    cur.execute(\"INSERT INTO ARTIKLI VALUES (7, 'Kolo')\"); c.commit()\n")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd="/tmp", timeout=60)
     assert r.returncode == 0, r.stderr
-    os.chmod(f3, 0o666)
+    open_to_all(f3)                                 # (made by the Firebird 3 server: its user owns it)
     yield {"25": f25, "3": f3, "dir": d}
     shutil.rmtree(d, ignore_errors=True)
 
