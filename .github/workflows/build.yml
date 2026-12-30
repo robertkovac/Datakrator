@@ -322,13 +322,18 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "The portable program failed its self-test" }
           if (-not (Test-Path "$env:RUNNER_TEMP\portable\Datakrator\data\logs")) { throw "The portable program did not keep its data next to it" }
 
+      - name: The report of the self-test along with the files
+        shell: pwsh
+        run: Copy-Item selftest.json dist\selftest-windows.json
       - uses: actions/upload-artifact@v6
         with:
           name: windows
+          # (all from dist/: paths from different folders keep their folders in the artifact – dist/… – and the
+          # job release would not find them)
           path: |
             dist/Datakrator-Setup-*.exe
             dist/Datakrator-*-portable.zip
-            selftest.json
+            dist/selftest-windows.json
           retention-days: 14
 
   # ------------------------------------------------------------------ Linux
@@ -480,7 +485,11 @@ jobs:
           merge-multiple: true      # (windows, linux – and macos, when it is already done)
       - name: Check the files (names, kinds, content)
         run: |
+          # every file of the artifacts straight into out/ (an artifact keeps the folders of its files)
+          find out -mindepth 2 -type f -exec mv -f {} out/ \;
+          find out -mindepth 1 -type d -empty -delete
           rm -f out/selftest*.json
+          ls -la out
           v=${{ needs.windows.outputs.version }}
           without=$([ -f "out/Datakrator-$v-macos-arm64.dmg" ] || echo dmg)
           python3 tools/ci/check_release_files.py out "$v" --without "$without"
