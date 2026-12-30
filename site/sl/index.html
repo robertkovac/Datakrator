@@ -10,7 +10,7 @@
 <meta property="og:description" content="Delovno okolje za baze Firebird, PostgreSQL, MySQL, SQL Server, Oracle, SQLite, Access in ODBC: podatki kot v Excelu, SQL, struktura, orodja.">
 <meta property="og:image" content="../og.png">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="Drugi sistemi" href="../index.html">
 <link rel="stylesheet" href="../site.css">
 </head>
 <body>
@@ -18,15 +18,15 @@
   <a class="brand" href="../sl/index.html"><img src="../brand/logo.svg" width="26" height="26" alt=""> Datakrator</a>
   <nav><a href="#features">Kaj zna</a><a href="#get">Prenos</a>
   <a href="../docs/sl/index.html">Navodila</a>
-  <a class="lang" href="../index.html" hreflang="en">English</a></nav>
+  <a class="lang" href="../index.html" hreflang="Drugi sistemi">English</a></nav>
 </div></header>
 
 <section class="hero"><div class="in">
   <img class="splash" src="../brand/splash.svg" alt="Datakrator – vladajte svojim podatkom">
   <p class="lead">Eno delovno okolje za vse vaše baze. Podatki kot v Excelu, SQL z dopolnjevanjem, načrtovanje strukture, primerjave, varnostne kopije, trace – na Windows, Linuxu in macOS ali v brskalniku.</p>
-  <p class="cta"><a class="btn primary" href="https://github.com/{{REPO}}/releases/latest">Prenos</a>
+  <p class="cta"><a class="btn primary" id="dl-main" href="#get" data-for="Prenos za {os}">Prenos</a>
   <a class="btn" href="../docs/sl/index.html">Navodila</a></p>
-  <p class="ver">Različica 1.60.0 · Windows · Linux · macOS</p>
+  <p class="ver">Različica <span class="ver-n">1.60.0</span> · <a href="#get">Drugi sistemi</a> · <a href="https://github.com/{{REPO}}/releases/latest">Vse datoteke in kontrolne vsote</a></p>
 </div></section>
 
 <section id="features"><div class="in">
@@ -48,8 +48,8 @@
 
 <section id="get"><div class="in">
   <h2>Namestitev</h2>
-  <div class="gets"><div class="get"><b>Windows</b><span>Namestitveni program s Firebird kompletom ali prenosni ZIP – posodablja se sam.</span></div><div class="get"><b>Linux</b><span>AppImage: ena datoteka, chmod +x in zagon – posodablja se sama.</span></div><div class="get"><b>macOS</b><span>.dmg za Apple Silicon.</span></div><div class="get"><b>Iz izvorne kode</b><span>python -m datakrator.web – v katerem koli brskalniku.</span></div></div>
-  <p class="cta"><a class="btn primary" href="https://github.com/{{REPO}}/releases/latest">Prenos – GitHub Releases</a></p>
+  <div class="gets"><div class="get" data-os="Windows"><b>Windows</b><span>Namestitveni program s Firebird kompletom ali prenosni ZIP – posodablja se sam.</span><span class="dls"><a class="dl" data-key="setup" data-os="Windows" data-soon="pride z gradnjo za macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-Setup-1.60.0.exe">Namestitveni program (.exe)</a><a class="dl" data-key="portable" data-os="Windows" data-soon="pride z gradnjo za macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-portable.zip">Prenosni (.zip)</a></span></div><div class="get" data-os="Linux"><b>Linux</b><span>AppImage: ena datoteka, chmod +x in zagon – posodablja se sama.</span><span class="dls"><a class="dl" data-key="appimage" data-os="Linux" data-soon="pride z gradnjo za macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-x86_64.AppImage">AppImage</a><a class="dl" data-key="tgz" data-os="Linux" data-soon="pride z gradnjo za macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-linux-x86_64.tar.gz">.tar.gz</a></span></div><div class="get" data-os="macOS"><b>macOS</b><span>.dmg za Apple Silicon.</span><span class="dls"><a class="dl" data-key="dmg" data-os="macOS" data-soon="pride z gradnjo za macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-macos-arm64.dmg">Disk image (.dmg)</a></span></div><div class="get" data-os="Iz izvorne kode"><b>Iz izvorne kode</b><span>python -m datakrator.web – v katerem koli brskalniku.</span></div></div>
+  <p class="cta"><a class="btn" href="https://github.com/{{REPO}}/releases/latest">Vse datoteke in kontrolne vsote – GitHub Releases</a></p>
 </div></section>
 
 <section class="mark"><div class="in">
@@ -61,5 +61,37 @@
   <span>Datakrator 1.60.0 · Avtor: <b>Robert Kovač</b></span>
   <span>© 2026 Robert Kovač</span>
 </div></footer>
+<script>
+(function () {
+  var repo = "{{REPO}}";
+  var os = /Win/i.test(navigator.platform || navigator.userAgent) ? "Windows"
+         : /Mac/i.test(navigator.platform || navigator.userAgent) ? "macOS"
+         : /Linux|X11/i.test(navigator.platform || navigator.userAgent) ? "Linux" : "";
+  var main = document.getElementById("dl-main");
+  if (main && os && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    var first = document.querySelector('a.dl[data-os="' + os + '"]');
+    if (first) { main.href = first.href; main.textContent = main.dataset.for.replace("{os}", os); main.dataset.key = first.dataset.key; }
+    var card = document.querySelector('.get[data-os="' + os + '"]');
+    if (card) card.classList.add("mine");
+  }
+  if (repo.indexOf("{{") === 0) return;                         // (a page not from the workflow: the links stay)
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.assets) return;
+      var pat = { setup: /^Datakrator-Setup-.*\.exe$/, portable: /-portable\.zip$/, appimage: /\.AppImage$/,
+                  tgz: /-linux-.*\.tar\.gz$/, dmg: /\.dmg$/ };
+      document.querySelectorAll("[data-key]").forEach(function (a) {
+        var key = a.dataset.key, asset = rel.assets.filter(function (x) { return pat[key] && pat[key].test(x.name); })[0];
+        if (asset) { a.href = asset.browser_download_url; a.classList.remove("off"); a.removeAttribute("aria-disabled"); }
+        else if (a.id !== "dl-main") { a.href = rel.html_url; a.classList.add("off"); a.title = a.dataset.soon || ""; }
+        else { a.href = rel.html_url; }
+      });
+      var v = (rel.tag_name || "").replace(/^v/, "");
+      document.querySelectorAll(".ver-n").forEach(function (el) { if (v) el.textContent = v; });
+    })
+    .catch(function () { /* (no answer: the links of this version stay) */ });
+})();
+</script>
 </body>
 </html>

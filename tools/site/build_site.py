@@ -53,6 +53,9 @@ T = {
                 ("Linux", "AppImage: one file, chmod +x and start – updates itself."),
                 ("macOS", "A .dmg for Apple Silicon."),
                 ("From the source", "python -m datakrator.web – in any browser.")],
+        "for": "Download for {os}", "files": {"setup": "Installer (.exe)", "portable": "Portable (.zip)",
+                                               "appimage": "AppImage", "tgz": ".tar.gz", "dmg": "Disk image (.dmg)"},
+        "all": "All files and checksums", "soon": "coming with the build for macOS", "other": "Other systems",
         "icon_h": "The mark", "icon_p": "A sceptre whose head is a stack of database disks, with an emerald on top. "
                                          "From the Byzantine Pantokrator, “the ruler of all”: Datakrator, the ruler of data.",
         "author": "Author",
@@ -89,6 +92,9 @@ T = {
                 ("Linux", "AppImage: ena datoteka, chmod +x in zagon – posodablja se sama."),
                 ("macOS", ".dmg za Apple Silicon."),
                 ("Iz izvorne kode", "python -m datakrator.web – v katerem koli brskalniku.")],
+        "for": "Prenos za {os}", "files": {"setup": "Namestitveni program (.exe)", "portable": "Prenosni (.zip)",
+                                            "appimage": "AppImage", "tgz": ".tar.gz", "dmg": "Disk image (.dmg)"},
+        "all": "Vse datoteke in kontrolne vsote", "soon": "pride z gradnjo za macOS", "other": "Drugi sistemi",
         "icon_h": "Znak", "icon_p": "Žezlo, katerega glava je sklad podatkovnih diskov, na vrhu smaragd. Iz bizantinskega "
                                     "Pantokratorja, »vladarja vsega«: Datakrator, vladar podatkov.",
         "author": "Avtor",
@@ -96,15 +102,70 @@ T = {
 }
 
 
+# the files of a release (as tools/ci/check_release_files.py knows them): key, system, name of the file of version v
+FILES = [("setup", "Windows", "Datakrator-Setup-{v}.exe"), ("portable", "Windows", "Datakrator-{v}-portable.zip"),
+         ("appimage", "Linux", "Datakrator-{v}-x86_64.AppImage"), ("tgz", "Linux", "Datakrator-{v}-linux-x86_64.tar.gz"),
+         ("dmg", "macOS", "Datakrator-{v}-macos-arm64.dmg")]
+
+
+def file_url(name: str, version: str) -> str:
+    return f"https://github.com/{{{{REPO}}}}/releases/download/v{version}/{name.format(v=version)}"
+
+
+# The links point at the files of this version; in the browser, the script asks GitHub for the latest release
+# and takes its files (a newer version, a file not there yet – the .dmg comes later) – without it the links stay.
+SCRIPT = r"""<script>
+(function () {
+  var repo = "{{REPO}}";
+  var os = /Win/i.test(navigator.platform || navigator.userAgent) ? "Windows"
+         : /Mac/i.test(navigator.platform || navigator.userAgent) ? "macOS"
+         : /Linux|X11/i.test(navigator.platform || navigator.userAgent) ? "Linux" : "";
+  var main = document.getElementById("dl-main");
+  if (main && os && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    var first = document.querySelector('a.dl[data-os="' + os + '"]');
+    if (first) { main.href = first.href; main.textContent = main.dataset.for.replace("{os}", os); main.dataset.key = first.dataset.key; }
+    var card = document.querySelector('.get[data-os="' + os + '"]');
+    if (card) card.classList.add("mine");
+  }
+  if (repo.indexOf("{{") === 0) return;                         // (a page not from the workflow: the links stay)
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.assets) return;
+      var pat = { setup: /^Datakrator-Setup-.*\.exe$/, portable: /-portable\.zip$/, appimage: /\.AppImage$/,
+                  tgz: /-linux-.*\.tar\.gz$/, dmg: /\.dmg$/ };
+      document.querySelectorAll("[data-key]").forEach(function (a) {
+        var key = a.dataset.key, asset = rel.assets.filter(function (x) { return pat[key] && pat[key].test(x.name); })[0];
+        if (asset) { a.href = asset.browser_download_url; a.classList.remove("off"); a.removeAttribute("aria-disabled"); }
+        else if (a.id !== "dl-main") { a.href = rel.html_url; a.classList.add("off"); a.title = a.dataset.soon || ""; }
+        else { a.href = rel.html_url; }
+      });
+      var v = (rel.tag_name || "").replace(/^v/, "");
+      document.querySelectorAll(".ver-n").forEach(function (el) { if (v) el.textContent = v; });
+    })
+    .catch(function () { /* (no answer: the links of this version stay) */ });
+})();
+</script>"""
+
+
 def page(t: dict) -> str:
     r = t["root"]
     e = html.escape
     rel = "https://github.com/{{REPO}}/releases/latest"
+    v = __version__
+    first = {}
+    for key, osname, name in FILES:
+        first.setdefault(osname, (key, name))
     feats = "".join(f'<div class="feat"><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t["feats"])
     dbs = "".join(f"<span>{e(d)}</span>" for d in DBS)
     shots = "".join(f'<figure><img src="{r}img/{n}.webp" alt="{e(c)}" loading="lazy"><figcaption>{e(c)}</figcaption></figure>'
                     for n, c in t["shots"])
-    gets = "".join(f'<div class="get"><b>{e(a)}</b><span>{e(b)}</span></div>' for a, b in t["get"])
+    def card(osname, text):
+        links = "".join(f'<a class="dl" data-key="{k}" data-os="{o}" data-soon="{e(t["soon"])}" href="{file_url(n, v)}">'
+                        f'{e(t["files"][k])}</a>' for k, o, n in FILES if o == osname)
+        return (f'<div class="get" data-os="{e(osname)}"><b>{e(osname)}</b><span>{e(text)}</span>'
+                + (f'<span class="dls">{links}</span>' if links else "") + "</div>")
+    gets = "".join(card(a, b) for a, b in t["get"])
     return f"""<!DOCTYPE html>
 <html lang="{t['lang']}">
 <head>
@@ -131,9 +192,9 @@ def page(t: dict) -> str:
 <section class="hero"><div class="in">
   <img class="splash" src="{r}brand/splash.svg" alt="Datakrator – {e(t['title'].split(' – ')[1])}">
   <p class="lead">{e(t['lead'])}</p>
-  <p class="cta"><a class="btn primary" href="{rel}">{e(t['download'])}</a>
+  <p class="cta"><a class="btn primary" id="dl-main" href="#get" data-for="{e(t['for'])}">{e(t['download'])}</a>
   <a class="btn" href="{r}docs/{t['lang']}/index.html">{e(t['guide'])}</a></p>
-  <p class="ver">{e(t['free'])} {__version__} · Windows · Linux · macOS</p>
+  <p class="ver">{e(t['free'])} <span class="ver-n">{v}</span> · <a href="#get">{e(t['other'])}</a> · <a href="{rel}">{e(t['all'])}</a></p>
 </div></section>
 
 <section id="features"><div class="in">
@@ -156,7 +217,7 @@ def page(t: dict) -> str:
 <section id="get"><div class="in">
   <h2>{e(t['get_h'])}</h2>
   <div class="gets">{gets}</div>
-  <p class="cta"><a class="btn primary" href="{rel}">{e(t['download'])} – GitHub Releases</a></p>
+  <p class="cta"><a class="btn" href="{rel}">{e(t['all'])} – GitHub Releases</a></p>
 </div></section>
 
 <section class="mark"><div class="in">
@@ -168,6 +229,7 @@ def page(t: dict) -> str:
   <span>Datakrator {__version__} · {e(t['author'])}: <b>{e(__author__)}</b></span>
   <span>{e(__copyright__)}</span>
 </div></footer>
+{SCRIPT}
 </body>
 </html>
 """

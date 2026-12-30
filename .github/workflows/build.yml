@@ -338,11 +338,26 @@ jobs:
 
   # ------------------------------------------------------------------ Linux
   linux:
-    runs-on: ubuntu-22.04      # (the oldest glibc for the AppImage; GitHub retires it on 17 Apr 2027 – brownouts from 23 Mar)
-    timeout-minutes: 40
+    # The machine: ubuntu-24.04 (ubuntu-22.04 is retired by GitHub on 17 Apr 2027). The build: in a container of Ubuntu
+    # 22.04 – its glibc 2.35 is what the AppImage needs from the system then (built on 24.04 it would need 2.38+ –
+    # libstdc++ of the system goes into the program – and not start on Ubuntu 22.04, Debian 12 and older).
+    # tools/ci/check_glibc.py watches it.
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
+    timeout-minutes: 45
     env:
       DBW_BUNDLE_QT: "1"          # (the window of the AppImage: Qt WebEngine)
+      GLIBC_MAX: "2.35"           # (Ubuntu 22.04, Debian 12 has 2.36, RHEL 9 2.34 – see the note in MANUAL-TESTS.md)
+      APPIMAGE_EXTRACT_AND_RUN: "1"   # (no FUSE in a container)
+      DEBIAN_FRONTEND: noninteractive
     steps:
+      - name: The container (Ubuntu 22.04) – what a runner has by itself
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends sudo git ca-certificates curl file binutils xz-utils zstd \
+            build-essential libffi-dev libssl-dev zlib1g-dev
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
@@ -363,8 +378,17 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean tools/packaging/datakrator-desktop.spec
           dist/Datakrator/Datakrator --selftest --selftest-out selftest-linux.json --selftest-require firebird.driver,pymysql,psycopg2,oracledb,apsw,openpyxl,xlrd > /dev/null
+      - name: Which glibc the program needs (at most GLIBC_MAX – older distributions)
+        run: python tools/ci/check_glibc.py dist/Datakrator --max "$GLIBC_MAX"
       - name: AppImage and tar.gz
-        run: bash tools/packaging/build-appimage.sh
+        run: |
+          bash tools/packaging/build-appimage.sh
+          # the same for all that went into the AppImage (Qt WebEngine and its libraries too)
+          app="$PWD/$(ls dist/*.AppImage)"
+          rm -rf build/appimage-check && mkdir -p build/appimage-check
+          (cd build/appimage-check && "$app" --appimage-extract > /dev/null)
+          python tools/ci/check_glibc.py build/appimage-check/squashfs-root --max "$GLIBC_MAX"
+          rm -rf build/appimage-check
       - name: Self-test of the AppImage (and portable.txt next to it)
         run: |
           app=$(ls dist/*.AppImage)
@@ -477,6 +501,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: write          # (to start the workflow Pages: the download buttons with the new files)
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -507,6 +532,14 @@ jobs:
           files: |
             out/Datakrator-*
             out/SHA256SUMS.txt
+      - name: The presentation page with the new files (Pages – a release made here starts no workflow by itself)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f .github/workflows/pages.yml ]; then
+            gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              || echo "::warning::Pages was not started (is GitHub Pages turned on? Settings ▸ Pages ▸ Source: GitHub Actions)"
+          fi
 
   # ------------------------------------------------------------------ a failure → an issue (not for pull requests)
   report:

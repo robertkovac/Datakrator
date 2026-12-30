@@ -2,13 +2,16 @@
 #   site/                          → /            (tools/site/build_site.py: index.html in English, sl/ in Slovenian)
 #   datakrator/web/static/brand   → /brand       (the logo, the icon, the animated start screen)
 #   datakrator/web/static/docs    → /docs        (the user guide, sl / en – the same pages as F1 in the program)
-# Turn it on once: Settings ▸ Pages ▸ Source: GitHub Actions. Runs on each push to main that changes them, and by hand.
+# Turn it on once: Settings ▸ Pages ▸ Source: GitHub Actions. Runs on each push to main that changes them, on each
+# published release (the download buttons: its files), and by hand.
 name: Pages
 
 on:
   push:
     branches: [main]
     paths: ["site/**", "datakrator/web/static/brand/**", "datakrator/web/static/docs/**", "datakrator/web/static/favicon.svg", ".github/workflows/pages.yml"]
+  release:
+    types: [published]   # (a new version: the links to its files at once)
   workflow_dispatch:
 
 permissions:

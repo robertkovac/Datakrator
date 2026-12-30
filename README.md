@@ -100,6 +100,11 @@ zato drugih spletnih strani ne more uporabljati. `--host 0.0.0.0` ga odpre v omr
   `SHA256SUMS.txt`); pred objavo `tools/ci/check_release_files.py` preveri imena, vrste in vsebino datotek; besedilo
   izdaje je razdelek »Novo v …« iz README (`tools/ci/release_notes.py`); `macos-15` namesto umaknjenega `macos-14`;
   dejanja na Node.js 24; testi tečejo tudi kot navaden uporabnik (strežniki Firebird pod svojimi uporabniki)
+* **AppImage** se gradi na strežniku `ubuntu-24.04` v vsebniku Ubuntu 22.04 (glibc 2.35 – teče tudi na starejših
+  distribucijah); `tools/ci/check_glibc.py` po gradnji preveri program in vsebino AppImage
+* **Predstavitvena stran**: gumb »Prenos za Windows / Linux / macOS« po sistemu obiskovalca, pri vsakem sistemu gumbi za
+  njegove datoteke (neposredne povezave na datoteke zadnje izdaje – skripta jih vzame z GitHuba; `.dmg`, ki ga še ni,
+  je zatemnjen); po vsaki izdaji se stran sama objavi znova
 * Ročni preizkusi pred izdajo: `MANUAL-TESTS.md` (nadgradnja DB Workbench 1.59 → Datakrator 1.60 na Windows …)
 * Preizkusi: `tests/test_datakrator.py`, `tests/test_release_files.py`, `tests/ui_browser_v160.py`
 

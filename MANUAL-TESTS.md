@@ -55,6 +55,9 @@ Preverite:
 
 1. `chmod +x Datakrator-1.60.0-x86_64.AppImage` in zagon na namizju (GNOME ali KDE).
 2. Ikona v opravilni vrstici, okno Qt, posodobitev iz programa (*Help ▸ Check for updates*) zamenja datoteko.
+3. Na starejši distribuciji (npr. Ubuntu 22.04 ali Debian 12): AppImage se zažene. Gradnja teče v vsebniku Ubuntu 22.04
+   in `tools/ci/check_glibc.py` preveri, da noben del ne potrebuje glibc, novejšega od 2.35 (`GLIBC_MAX` v `build.yml`);
+   RHEL 9 / Rocky 9 imajo glibc 2.34 – zanje bi bilo treba gradnjo prestaviti v starejši vsebnik.
 
 ## 5. Videz (vse)
 

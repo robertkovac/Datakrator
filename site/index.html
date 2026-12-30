@@ -10,7 +10,7 @@
 <meta property="og:description" content="A database workbench for Firebird, PostgreSQL, MySQL, SQL Server, Oracle, SQLite, Access and ODBC: data like in Excel, SQL, structure, tools.">
 <meta property="og:image" content="og.png">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="alternate" hreflang="sl" href="sl/index.html">
+<link rel="alternate" hreflang="Other systems" href="index.html">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -18,15 +18,15 @@
   <a class="brand" href="index.html"><img src="brand/logo.svg" width="26" height="26" alt=""> Datakrator</a>
   <nav><a href="#features">What it does</a><a href="#get">Download</a>
   <a href="docs/en/index.html">User guide</a>
-  <a class="lang" href="sl/index.html" hreflang="sl">Slovenščina</a></nav>
+  <a class="lang" href="index.html" hreflang="Other systems">Slovenščina</a></nav>
 </div></header>
 
 <section class="hero"><div class="in">
   <img class="splash" src="brand/splash.svg" alt="Datakrator – rule your data">
   <p class="lead">One workbench for all your databases. Data like in Excel, SQL with completion, structure design, comparison, backup, trace – on Windows, Linux and macOS, or in the browser.</p>
-  <p class="cta"><a class="btn primary" href="https://github.com/{{REPO}}/releases/latest">Download</a>
+  <p class="cta"><a class="btn primary" id="dl-main" href="#get" data-for="Download for {os}">Download</a>
   <a class="btn" href="docs/en/index.html">User guide</a></p>
-  <p class="ver">Version 1.60.0 · Windows · Linux · macOS</p>
+  <p class="ver">Version <span class="ver-n">1.60.0</span> · <a href="#get">Other systems</a> · <a href="https://github.com/{{REPO}}/releases/latest">All files and checksums</a></p>
 </div></section>
 
 <section id="features"><div class="in">
@@ -48,8 +48,8 @@
 
 <section id="get"><div class="in">
   <h2>Get it</h2>
-  <div class="gets"><div class="get"><b>Windows</b><span>Installer with the Firebird kit, or the portable ZIP – updates itself.</span></div><div class="get"><b>Linux</b><span>AppImage: one file, chmod +x and start – updates itself.</span></div><div class="get"><b>macOS</b><span>A .dmg for Apple Silicon.</span></div><div class="get"><b>From the source</b><span>python -m datakrator.web – in any browser.</span></div></div>
-  <p class="cta"><a class="btn primary" href="https://github.com/{{REPO}}/releases/latest">Download – GitHub Releases</a></p>
+  <div class="gets"><div class="get" data-os="Windows"><b>Windows</b><span>Installer with the Firebird kit, or the portable ZIP – updates itself.</span><span class="dls"><a class="dl" data-key="setup" data-os="Windows" data-soon="coming with the build for macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-Setup-1.60.0.exe">Installer (.exe)</a><a class="dl" data-key="portable" data-os="Windows" data-soon="coming with the build for macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-portable.zip">Portable (.zip)</a></span></div><div class="get" data-os="Linux"><b>Linux</b><span>AppImage: one file, chmod +x and start – updates itself.</span><span class="dls"><a class="dl" data-key="appimage" data-os="Linux" data-soon="coming with the build for macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-x86_64.AppImage">AppImage</a><a class="dl" data-key="tgz" data-os="Linux" data-soon="coming with the build for macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-linux-x86_64.tar.gz">.tar.gz</a></span></div><div class="get" data-os="macOS"><b>macOS</b><span>A .dmg for Apple Silicon.</span><span class="dls"><a class="dl" data-key="dmg" data-os="macOS" data-soon="coming with the build for macOS" href="https://github.com/{{REPO}}/releases/download/v1.60.0/Datakrator-1.60.0-macos-arm64.dmg">Disk image (.dmg)</a></span></div><div class="get" data-os="From the source"><b>From the source</b><span>python -m datakrator.web – in any browser.</span></div></div>
+  <p class="cta"><a class="btn" href="https://github.com/{{REPO}}/releases/latest">All files and checksums – GitHub Releases</a></p>
 </div></section>
 
 <section class="mark"><div class="in">
@@ -61,5 +61,37 @@
   <span>Datakrator 1.60.0 · Author: <b>Robert Kovač</b></span>
   <span>© 2026 Robert Kovač</span>
 </div></footer>
+<script>
+(function () {
+  var repo = "{{REPO}}";
+  var os = /Win/i.test(navigator.platform || navigator.userAgent) ? "Windows"
+         : /Mac/i.test(navigator.platform || navigator.userAgent) ? "macOS"
+         : /Linux|X11/i.test(navigator.platform || navigator.userAgent) ? "Linux" : "";
+  var main = document.getElementById("dl-main");
+  if (main && os && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    var first = document.querySelector('a.dl[data-os="' + os + '"]');
+    if (first) { main.href = first.href; main.textContent = main.dataset.for.replace("{os}", os); main.dataset.key = first.dataset.key; }
+    var card = document.querySelector('.get[data-os="' + os + '"]');
+    if (card) card.classList.add("mine");
+  }
+  if (repo.indexOf("{{") === 0) return;                         // (a page not from the workflow: the links stay)
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.assets) return;
+      var pat = { setup: /^Datakrator-Setup-.*\.exe$/, portable: /-portable\.zip$/, appimage: /\.AppImage$/,
+                  tgz: /-linux-.*\.tar\.gz$/, dmg: /\.dmg$/ };
+      document.querySelectorAll("[data-key]").forEach(function (a) {
+        var key = a.dataset.key, asset = rel.assets.filter(function (x) { return pat[key] && pat[key].test(x.name); })[0];
+        if (asset) { a.href = asset.browser_download_url; a.classList.remove("off"); a.removeAttribute("aria-disabled"); }
+        else if (a.id !== "dl-main") { a.href = rel.html_url; a.classList.add("off"); a.title = a.dataset.soon || ""; }
+        else { a.href = rel.html_url; }
+      });
+      var v = (rel.tag_name || "").replace(/^v/, "");
+      document.querySelectorAll(".ver-n").forEach(function (el) { if (v) el.textContent = v; });
+    })
+    .catch(function () { /* (no answer: the links of this version stay) */ });
+})();
+</script>
 </body>
 </html>
